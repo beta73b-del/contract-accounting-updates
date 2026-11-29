@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Аукционный калькулятор — версия 7 (УСН 5% / 15%)</title>
+<style>
+:root{font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:15px;color:#20334a;background:#edf2f7;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body{margin:0;padding:0;min-height:0}
+button,input{font:inherit}
+button{border:1px solid #d4dfe9;background:#fff;color:#274e74;font-weight:700;border-radius:10px;cursor:pointer;padding:10px 14px;font-size:14px}
+button:hover{background:#eaf2f8}
+button:focus-visible,input:focus-visible{outline:3px solid #78b0ec;outline-offset:2px}
+button:disabled{opacity:.46;cursor:not-allowed}
+.app{max-width:1360px;margin:0 auto;background:white;border:1px solid #dce5ee;box-shadow:0 12px 38px #24334712;border-radius:17px;overflow:hidden}
+header{background:#183754;color:white;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 24px}
+header h1{font-size:23px;margin:0 0 5px;letter-spacing:-.3px}
+header p{color:#d0dfec;font-size:13px;margin:0}
+.header-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:flex-end}
+header button{background:#264d73;color:#fff;border-color:#4d7195;font-size:15px;padding:11px 18px}
+header button:hover{background:#35638d}
+header button.primary{background:#e7f4ea;color:#155d3c;border-color:#e7f4ea}
+header button.primary:hover{background:#cfe9d9}
+.status{color:#d0dfec;font-size:12px;white-space:nowrap}
+nav{background:#f5f8fb;border-bottom:1px solid #dfe7f1;display:flex;align-items:center;gap:9px;padding:8px 20px}
+.tabs{display:flex;gap:7px;overflow-x:auto;min-width:0;flex:1;scrollbar-width:thin}
+.tab{white-space:nowrap;max-width:245px;overflow:hidden;text-overflow:ellipsis;background:white;border-color:#dae3ec;color:#496781;font-size:14px}
+.tab.active{border-color:#2c76b8;background:#e9f3fc;color:#174b7e;box-shadow:inset 0 -2px #2c76b8}
+.add-contract{flex-shrink:0;color:#176746;border-color:#aad4bb}
+.subhead{display:flex;align-items:center;justify-content:space-between;gap:13px;padding:10px 23px;border-bottom:1px solid #e9eff5;background:white}
+.contract-name{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.contract-name label{font-size:14px;color:#5e7388;white-space:nowrap;font-weight:600}
+.contract-name input{height:42px;width:min(460px,100%);border:1px solid #d7e2ec;border-radius:9px;padding:0 13px;min-width:80px;font-size:16px;font-weight:700;color:#203a57;background:#fafcfe}
+.subhead-tools{display:flex;gap:9px;align-items:center}
+.subhead-tools .delete{color:#9f3c47;border-color:#f0d8db}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.left{padding:15px 22px 15px;border-right:1px solid #e4ebf2;min-width:0}
+.right{padding:15px 22px 15px;min-width:0}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:13px}
+h2{margin:0;font-size:17px;color:#1e3c59;font-weight:800}
+.hint{font-size:12px;color:#708398}
+.positions-table{width:100%;border-collapse:separate;border-spacing:0 8px;table-layout:fixed}
+.positions-table th{font-size:12.5px;color:#647c91;text-align:left;font-weight:700;padding:0 5px 3px;vertical-align:bottom}
+.positions-table th:nth-child(1){width:28%}.positions-table th:nth-child(2){width:17%}.positions-table th:nth-child(3){width:25%}.positions-table th:nth-child(4){width:23%}.positions-table th:nth-child(5){width:7%}
+.positions-table td{padding:0 4px;vertical-align:middle}
+.positions-table input{height:44px;min-width:0;width:100%;border:1px solid #d6e2eb;border-radius:9px;background:#f7fafc;padding:0 9px;color:#203c57;font-size:16px;font-weight:700}
+.positions-table input[aria-invalid=true],input[aria-invalid=true]{border-color:#d65b65;background:#fff4f4}
+.positions-table input.position-label-input{font-weight:600;font-size:14px;background:white;color:#2e4a65}
+.position-sale{font-weight:800;white-space:nowrap;text-align:right;color:#126746;font-size:16px;letter-spacing:-.2px}
+.remove-pos{padding:0;width:30px;height:36px;border:0;color:#9e5963;font-size:22px;background:transparent}
+.add-position{margin-top:6px;color:#166747;border-color:#aed7c0}
+.settings{margin-top:16px;padding-top:13px;border-top:1px solid #e4ebf2}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:14px;color:#526e86;font-weight:650;line-height:1.2}
+.money-input{position:relative}
+.money-input input{width:100%;height:48px;background:#f7fafc;border:1px solid #d6e2ec;border-radius:9px;color:#1c3b59;font-size:20px;font-weight:750;padding:0 32px 0 13px;min-width:0}
+.money-input span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#7991a5;font-size:15px;pointer-events:none}
+.note{margin-top:14px;font-size:12px;color:#6d8195;line-height:1.5}
+.error{display:none;color:#a33747;background:#fff3f4;padding:10px 13px;border-radius:9px;font-size:14px;margin-top:12px}
+.total-hero{border:1px solid #b4d8c4;border-radius:14px;background:#f1f9f4;padding:19px 20px;display:flex;justify-content:space-between;align-items:center;gap:13px}
+.hero-label{font-weight:800;color:#2e684b;font-size:15px;letter-spacing:.15px}
+.total-number{font-size:clamp(29px,3vw,41px);letter-spacing:-1.1px;color:#0b663f;font-weight:850;white-space:nowrap;margin-top:6px}
+.total-number small{font-size:.65em}
+.copy{background:white;min-width:104px;font-size:13px;flex-shrink:0;line-height:1.3}
+.highlights{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:11px;margin-top:13px}
+.highlight{border:1px solid #dce6ef;border-radius:12px;padding:15px 16px;background:#f8fafc;min-width:0}
+.highlight.profit{border-color:#c9e0d2;background:#f4faf6}
+.highlight-label{font-size:14px;font-weight:750;color:#546f85}
+.highlight.profit .highlight-label{color:#2d704e}
+.highlight-number{font-size:clamp(22px,2vw,30px);font-weight:850;color:#1e405c;white-space:nowrap;margin-top:7px;letter-spacing:-.5px}
+.highlight.profit .highlight-number{color:#086640}
+.highlight-sub{font-size:12px;color:#71859a;margin-top:5px}
+.mini-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:12px}
+.mini-kpi{border:1px solid #e2e9ef;border-radius:10px;padding:12px 15px;background:#fff;min-width:0}
+.mini-label{font-size:14px;color:#5d7489;font-weight:650}
+.mini-val{font-size:clamp(18px,1.5vw,23px);font-weight:800;color:#244260;white-space:nowrap;margin-top:5px}
+.summary-heading{font-size:15px;color:#28455e;font-weight:800;margin:20px 0 5px}
+.summary-table{width:100%;border-collapse:collapse}
+.summary-table th{font-size:13px;text-align:left;color:#627b91;font-weight:700;border-bottom:1px solid #d9e3ec;padding:10px 5px}
+.summary-table th:nth-child(n+2){text-align:right}
+.summary-table td{font-size:15px;color:#294662;border-bottom:1px solid #e9eef4;padding:11px 5px;overflow-wrap:anywhere}
+.summary-table td:nth-child(n+2){text-align:right;white-space:nowrap}
+.summary-table .selling{font-weight:850;color:#0e6843}
+.bottom{font-size:12px;color:#60788e;padding:9px 23px;background:#f7f9fc;border-top:1px solid #e6edf4;line-height:1.5}
+.empty-note{font-size:14px;color:#6f8195;text-align:center;padding:22px 0}
+@media(max-width:1160px){.main{grid-template-columns:minmax(0,1fr)}.left{border-right:0;border-bottom:1px solid #e6edf3}.highlights{grid-template-columns:repeat(2,minmax(0,1fr))}.mini-val{font-size:23px}.left,.right{padding:19px 25px}}
+@media(max-width:700px){body{padding:0}.app{border:0;border-radius:0}header{display:block;padding:17px 16px}header h1{font-size:22px}.header-actions{justify-content:space-between;margin-top:15px}.status{font-size:12px}nav{padding:10px}.subhead{padding:12px 14px;align-items:stretch;flex-wrap:wrap}.contract-name{width:100%}.subhead-tools{width:100%;justify-content:space-between}.left,.right{padding:16px 13px}.section-head{flex-wrap:wrap}.positions-table th{font-size:11px}.positions-table th:nth-child(1){width:23%}.positions-table th:nth-child(2){width:18%}.positions-table th:nth-child(3){width:26%}.positions-table th:nth-child(4){width:26%}.positions-table th:nth-child(5){width:7%}.positions-table input{font-size:14px;padding:0 5px}.positions-table input.position-label-input{font-size:12px}.position-sale{font-size:13px}.form-grid{gap:10px}.money-input input{font-size:19px}.total-hero{padding:16px;flex-wrap:wrap}.total-number{font-size:clamp(29px,7vw,41px)}.copy{min-width:0}.highlights{gap:8px}.highlight{padding:12px}.highlight-number{font-size:clamp(18px,4.7vw,28px)}.mini-kpis{gap:8px}.mini-kpi{padding:11px}.mini-val{font-size:clamp(17px,4vw,22px)}.summary-table td{font-size:13px}.summary-table th{font-size:11px}.bottom{padding:12px 14px}}
+@media(max-width:385px){.highlights{grid-template-columns:minmax(0,1fr)}.total-hero{display:block}.copy{margin-top:12px}}
+
+/* v6: readable labels, immediate side-by-side result at 1024px */
+:root{font-size:16px}
+header p,.status{font-size:14px;color:#e0ecf5}
+.hint,.note,.highlight-sub,.bottom{font-size:14px;color:#425d73}
+.positions-table th{font-size:14px;color:#35556f}
+.summary-table th{font-size:14px;color:#35556f}
+.position-label-input{font-size:15px!important}
+.field label{font-size:15px;color:#365772}
+.mini-label,.highlight-label{font-size:15px}
+.hero-label{font-size:16px}
+.total-number{font-size:clamp(27px,3vw,41px);white-space:normal;overflow-wrap:anywhere}
+.highlight-number,.mini-val{white-space:normal;overflow-wrap:anywhere}
+.error{font-size:15px;font-weight:650}
+input[aria-invalid="true"]{border:2px solid #b72a40!important;background:#fff0f0!important;box-shadow:0 0 0 2px rgba(183,42,64,.15)}
+@media (min-width:821px) and (max-width:1160px){
+ .main{display:grid;grid-template-columns:minmax(0,55%) minmax(0,45%)}
+ .left{border-right:1px solid #e4ebf2;border-bottom:0}
+ .left,.right{padding:14px 14px}
+ .positions-table th{font-size:12px}
+ .positions-table th:nth-child(1){width:24%}
+ .positions-table th:nth-child(2){width:16%}
+ .positions-table th:nth-child(3){width:27%}
+ .positions-table th:nth-child(4){width:26%}
+ .positions-table th:nth-child(5){width:7%}
+ .positions-table td{padding:0 2px}
+ .positions-table input{padding:0 5px;font-size:15px}
+ .positions-table input.position-label-input{font-size:13px!important}
+ .position-sale{font-size:14px}
+ .total-hero{padding:14px 14px}
+ .total-number{font-size:clamp(25px,3vw,34px)}
+ .highlight{padding:12px}
+ .highlight-number{font-size:clamp(18px,2vw,24px)}
+ .mini-kpi{padding:10px}
+ .mini-val{font-size:19px}
+ .summary-table td{font-size:13px;padding:8px 3px}
+ .summary-table th{font-size:12px;padding:8px 3px}
+ .highlights,.mini-kpis{gap:8px}
+ .right{position:sticky;top:8px;align-self:start}
+}
+@media(max-width:820px){
+ .main{display:flex;flex-direction:column}
+ .right{order:-1;border-bottom:1px solid #e4ebf2}
+ .left{border-right:0;border-bottom:0}
+}
+@media(max-width:700px){
+ .positions-table th{font-size:12px}
+ .note,.bottom,.hint{font-size:13px}
+ .summary-table th{font-size:12px}
+ .right{padding:14px 13px}
+}
+
+@media (min-width:1161px) and (max-height:820px){
+ header{padding:10px 22px}
+ nav{padding:6px 18px}
+ .subhead{padding:7px 20px}
+ .left,.right{padding:10px 20px}
+ .settings{margin-top:10px;padding-top:10px}
+ .section-head{margin-bottom:8px}
+ .positions-table{border-spacing:0 6px}
+ .highlights{margin-top:10px}
+ .highlight{padding:11px 13px}
+ .mini-kpis{margin-top:10px}
+ .mini-kpi{padding:10px 13px}
+ .summary-heading{margin:12px 0 2px}
+ .summary-table td{padding:8px 5px}
+ .bottom{padding:7px 20px}
+}
+/* v7: tax scenario selector per contract */
+.tax-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:0 0 13px}
+.tax-controls select{width:100%;height:47px;border:1px solid #d6e2ec;border-radius:9px;background:#f7fafc;color:#1c3b59;font-size:18px;font-weight:800;padding:0 10px;cursor:pointer}
+.tax-controls select:focus-visible{outline:3px solid #78b0ec;outline-offset:2px}
+.tax-info{margin:0 0 15px;color:#496781;font-size:13px;line-height:1.45}
+.tax-info.warning{color:#85500e;background:#fff7e7;padding:10px 12px;border:1px solid #f2d69b;border-radius:8px}
+@media(max-width:450px){.tax-controls{gap:8px}}
+
+/* Компактный вид калькулятора на рабочем мониторе: меньше вертикальных пустот,
+   без уменьшения высоты интерактивных полей ниже 36px. */
+@media(min-width:900px){
+ header{padding:9px 18px;gap:12px}
+ header h1{font-size:20px;margin-bottom:2px}
+ header p,.status{font-size:12px}
+ nav{padding:5px 18px}
+ nav button{padding:7px 10px;font-size:12px}
+ .subhead{padding:7px 18px}
+ .contract-name input{height:36px;font-size:14px}
+ .subhead-tools button{padding:8px 10px;font-size:12px}
+ .left,.right{padding:10px 17px}
+ .section-head{margin-bottom:7px}
+ h2{font-size:15px}
+ .positions-table{border-spacing:0 4px}
+ .positions-table th{font-size:12px;padding-bottom:1px}
+ .positions-table input{height:37px;font-size:14px}
+ .positions-table .remove-pos{height:32px}
+ .add-position{margin-top:3px;padding:8px 10px;font-size:12px}
+ .settings{margin-top:9px;padding-top:8px}
+ .tax-controls{gap:9px;margin-bottom:7px}
+ .tax-controls select{height:37px;font-size:16px}
+ .tax-info{font-size:12px;line-height:1.3;margin-bottom:7px}
+ .form-grid{gap:9px}
+ .field label{font-size:13px}
+ .money-input input{height:39px;font-size:17px}
+ .note{margin-top:7px;font-size:12px}
+ .total-hero{padding:11px 14px}
+ .hero-label{font-size:13px}
+ .total-number{font-size:31px;margin-top:3px}
+ .highlights{margin-top:8px;gap:9px}
+ .highlight{padding:9px 12px}
+ .highlight-label{font-size:13px}
+ .highlight-number{font-size:23px;margin-top:3px}
+ .highlight-sub{font-size:11px;margin-top:3px}
+ .mini-kpis{margin-top:8px;gap:8px}
+ .mini-kpi{padding:8px 10px}
+ .mini-label{font-size:12px}
+ .mini-val{font-size:20px;margin-top:3px}
+ .summary-heading{margin:9px 0 2px;font-size:14px}
+ .summary-table th{padding:6px 4px;font-size:12px}
+ .summary-table td{padding:6px 4px;font-size:13px}
+ .bottom{padding:6px 17px;font-size:11px}
+}
+
+
+/* Optional explanations preserve the full meaning but keep one-position screens concise. */
+.calc-explanation{margin:7px 0 0;color:#536d82;font-size:12px;line-height:1.4}
+.calc-explanation summary,.calc-assumptions summary{cursor:pointer;color:#375c7a;font-weight:600}
+.calc-explanation p,.calc-assumptions p{margin:7px 0 0}
+@media(min-width:900px) and (max-height:820px){
+ header{padding:6px 14px}
+ header p{display:none}
+ header h1{font-size:19px;margin-bottom:0}
+ nav{padding:3px 14px}
+ nav button{padding:6px 9px}
+ .subhead{padding:5px 14px}
+ .left,.right{padding:7px 12px}
+ .section-head{margin-bottom:3px}
+ .settings{margin-top:5px;padding-top:4px}
+ .tax-controls{margin-bottom:4px;gap:6px}
+ .tax-info{margin-bottom:3px;font-size:11px}
+ .form-grid{gap:6px}
+ .positions-table{border-spacing:0 3px}
+ .positions-table th{padding-bottom:0}
+ .positions-table input{height:36px}
+ .money-input input{height:36px}
+ .tax-controls select{height:36px}
+ .total-hero{padding:9px 12px}
+ .total-number{font-size:29px}
+ .highlights,.mini-kpis{margin-top:6px;gap:6px}
+ .highlight,.mini-kpi{padding:7px 9px}
+ .highlight-number{font-size:21px}
+ .mini-val{font-size:19px}
+ .summary-heading{margin:6px 0 2px}
+ .summary-table td,.summary-table th{padding:5px 3px}
+ .bottom{padding:5px 12px}
+ .calc-explanation{margin-top:4px}
+}
+
+</style>
+<script data-contracts-presence="017">
+(()=>{
+  if(window.top!==window || !/^https?:$/.test(location.protocol))return;
+  const tab=crypto.randomUUID();let key='',seq=0,active=true,timer=0,pending=false;
+  function send(open){
+    if(!key)return;
+    const body=JSON.stringify({key,tab,seq:++seq,open});
+    if(!open && navigator.sendBeacon && navigator.sendBeacon('/api/browser-presence',new Blob([body],{type:'application/json'})))return;
+    fetch('/api/browser-presence',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true,cache:'no-store'}).catch(()=>{});
+  }
+  async function pulse(){
+    if(!active || pending)return;
+    if(!key){pending=true;try{const r=await fetch('/api/browser-session',{headers:{'X-Contracts-Launch':'1'},cache:'no-store'});if(r.ok)key=(await r.json()).key;}catch(_){}finally{pending=false;}}
+    if(key)send(active);
+  }
+  function start(){active=true;clearInterval(timer);pulse();timer=setInterval(pulse,5000);}
+  addEventListener('pagehide',()=>{active=false;clearInterval(timer);send(false);});
+  addEventListener('pageshow',e=>{if(e.persisted || !active)start();});
+  document.addEventListener('visibilitychange',()=>{if(active)pulse();});
+  start();
+})();
+</script>
+</head>
+<body>
+<div class="app" id="app">
+ <header>
+  <div><h1>Аукционный калькулятор</h1><p>Несколько контрактов и позиций · независимые расчёты · УСН 5% / 15%</p></div>
+  <div class="header-actions">
+   <span class="status" id="save-status" role="status">Сохранение…</span>
+  </div>
+ </header>
+ <nav aria-label="Контракты"><div class="tabs" id="contract-tabs"></div><button class="add-contract" type="button" id="add-contract">+ Контракт</button></nav>
+ <div class="subhead">
+  <div class="contract-name"><label for="contract-name">Название:</label><input id="contract-name" maxlength="100" autocomplete="off" aria-label="Название текущего контракта"></div>
+  <div class="subhead-tools"><button type="button" id="duplicate">Дублировать</button><button type="button" class="delete" id="delete-contract">Удалить контракт</button></div>
+ </div>
+ <div class="main">
+  <section class="left" aria-label="Расчётные данные">
+   <div class="section-head"><h2>Позиции контракта</h2></div>
+   <table class="positions-table" aria-label="Состав позиций"><thead><tr><th>Позиция</th><th>Кол-во,<br>шт.</th><th>Закупка<br>за шт., ₽</th><th style="text-align:right">Цена<br>за шт., ₽</th><th></th></tr></thead><tbody id="position-inputs"></tbody></table>
+   <button type="button" class="add-position" id="add-position">+ Добавить позицию</button>
+   <div class="settings">
+    <div class="section-head"><h2>Налог и параметры расчёта</h2></div>
+    <div class="tax-controls">
+     <div class="field"><label for="tax-year">Год расчёта</label><select id="tax-year" aria-label="Год расчёта"><option value="2026">2026</option><option value="2027">2027</option></select></div>
+     <div class="field"><label for="tax-rate">Ставка УСН</label><select id="tax-rate" aria-label="Ставка УСН"><option value="5">5%</option><option value="15">15%</option></select></div>
+    </div>
+    <div id="tax-info" class="tax-info" role="status"></div>
+    <div class="section-head"><h2>Расходы и маржа</h2></div>
+    <div class="form-grid">
+     <div class="field"><label for="extra">Доп. расходы, ₽</label><div class="money-input"><input id="extra" inputmode="decimal" autocomplete="off" value="0"><span>₽</span></div></div>
+     <div class="field"><label for="logistics">Логистика, ₽</label><div class="money-input"><input id="logistics" inputmode="decimal" autocomplete="off" value="0"><span>₽</span></div></div>
+     <div class="field"><label for="commission">Комиссия, ₽</label><div class="money-input"><input id="commission" inputmode="decimal" autocomplete="off" value="0"><span>₽</span></div></div>
+     <div class="field"><label for="margin">Чистая маржа, %</label><div class="money-input"><input id="margin" inputmode="decimal" autocomplete="off" value="0"><span>%</span></div></div>
+    </div>
+    <details class="calc-explanation"><summary>Как учитываются расходы</summary><p>Закупка, логистика, комиссия и доп. расходы входят в налоговую себестоимость. Цены — с точностью до копейки.</p></details>
+    <div class="error" id="error" role="alert"></div>
+   </div>
+  </section>
+  <section class="right" aria-label="Результат текущего контракта">
+   <div class="section-head"><h2>Результат расчёта</h2><span class="hint" id="target-label">Цель: 0%</span></div>
+   <div class="total-hero"><div><div class="hero-label">МИНИМАЛЬНАЯ СУММА КОНТРАКТА</div><div class="total-number"><span id="total">0,00</span> <small>₽</small></div></div><button class="copy" type="button" id="copy">Копировать<br>сумму</button></div>
+   <div class="highlights" aria-label="Ключевые показатели">
+    <div class="highlight profit"><div class="highlight-label">Чистая прибыль</div><div class="highlight-number" id="profit">0,00 ₽</div><div class="highlight-sub">После УСН <span id="profit-rate">15%</span></div></div>
+    <div class="highlight"><div class="highlight-label">Фактическая маржа</div><div class="highlight-number" id="actual">0,00%</div><div class="highlight-sub">От суммы контракта</div></div>
+   </div>
+   <div class="mini-kpis" aria-label="Расходы и налог">
+    <div class="mini-kpi"><div class="mini-label">Все расходы</div><div class="mini-val" id="costs">0,00 ₽</div></div>
+    <div class="mini-kpi"><div class="mini-label" id="tax-label">УСН 15%</div><div class="mini-val" id="tax">0,00 ₽</div></div>
+   </div>
+   <div class="summary-heading">Цены по позициям</div>
+   <table class="summary-table" aria-label="Стоимость по позициям"><thead><tr><th>Позиция</th><th>Кол-во</th><th>Цена/шт.</th><th>Сумма</th></tr></thead><tbody id="summary-rows"></tbody></table>
+  </section>
+ </div>
+ <details class="bottom calc-assumptions"><summary>Условия расчёта и ограничения</summary><p>Выбранная ставка УСН используется для планового расчёта цены. Расходы учитываются как допустимые и подтверждённые. НДС, страховые взносы и минимальный годовой налог 1% в модель контракта не включены. Данные контрактов автоматически сохраняются в браузере.</p></details>
+</div>
+<script>
+'use strict';
+(()=>{
+ const STORAGE_KEY='auction_calculator_independent_contracts_v4';
+ const $=id=>document.getElementById(id);
+ const moneyLimit=999999999999n*100n+99n;
+ const zeroPosition=()=>({name:'',qty:'0',purchase:'0'});
+ for(let year=2028;year<=2100;year++){const opt=document.createElement('option');opt.value=String(year);opt.textContent=String(year);$('tax-year').append(opt)}
+ const newContract=(serial)=>{const year=String(Math.max(2026,Math.min(2100,new Date().getFullYear())));return{id:'c'+serial,name:'Контракт '+serial,positions:[zeroPosition()],extra:'0',logistics:'0',commission:'0',margin:'0',year,taxRate:year==='2026'?'5':'15'}};
+ const ceiling=(a,b)=>(a+b-1n)/b;
+ const rounding=(a,b)=>(a+b/2n)/b;
+ const showMoney=(cents)=>{const v=cents<0n?-cents:cents;const rub=(v/100n).toLocaleString('ru-RU').replace(/[\u00a0\u202f]/g,' ');return(cents<0n?'-':'')+rub+','+String(v%100n).padStart(2,'0')};
+ const showPct=bp=>showMoney(bp);
+ function money(input){const s=String(input??'').trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');if(s==='')return 0n;if(!/^\d{1,12}(?:\.\d{1,2})?$/.test(s))throw Error('Суммы должны быть неотрицательными, не более 2 знаков после запятой.');const [a,b='']=s.split('.');const n=BigInt(a)*100n+BigInt((b+'00').slice(0,2));if(n>moneyLimit)throw Error('Превышена допустимая сумма.');return n}
+ function qty(input){const s=String(input??'').trim().replace(/[\s\u00a0\u202f]/g,'');if(s==='')return 0n;if(!/^\d{1,9}$/.test(s))throw Error('Количество должно быть целым числом от 0 до 100 000 000.');const n=BigInt(s);if(n>100000000n)throw Error('Количество должно быть не больше 100 000 000.');return n}
+ function taxRateBp(input){if(input==='5')return 500n;if(input==='15')return 1500n;throw Error('Выберите ставку УСН 5% или 15%.')}
+ function margin(input,rateBp=1500n){const limit=10000n-rateBp;const limitText=String(limit/100n);const s=String(input??'').trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');if(s==='')return 0n;if(!/^\d{1,2}(?:\.\d{1,2})?$/.test(s))throw Error('Маржа должна быть неотрицательной, максимум 2 знака после запятой.');const [a,b='']=s.split('.');const v=BigInt(a)*100n+BigInt((b+'00').slice(0,2));if(v>=limit)throw Error('При выбранной ставке УСН целевая маржа должна быть меньше '+limitText+'%.');return v}
+ function gcd(a,b){while(b!==0n){[a,b]=[b,a%b]}return a}
+ function checkEntry(field,name,index){try{return field==='qty'?qty(name):money(name)}catch(e){const err=new Error('Позиция '+(index+1)+': '+e.message);err.inputIndex=index;err.inputField=field;throw err}}
+ function checkField(name,value,rateBp=1500n){try{return name==='margin'?margin(value,rateBp):money(value)}catch(e){e.inputField=name;throw e}}
+ // Dijkstra over residues modulo the smallest quantity (after GCD normalization).
+ // Finds the mathematically smallest attainable TOTAL given per-unit cent prices
+ // when the normalized modulus is modest. For extreme modulus values, uses a
+ // deterministic proportional-price fallback with an explicit UI notice.
+ function optimizeMulti(priced,costs,target,netBp,rateBp){
+  const denominator=netBp-target;
+  const baseRevenue=priced.reduce((s,x)=>s+x.qty*x.unit,0n);
+  const lowerNumerator=netBp*costs-5000n;
+  const lower=lowerNumerator>0n?ceiling(lowerNumerator,denominator):0n;
+  let g=priced[0].qty;for(let i=1;i<priced.length;i++)g=gcd(g,priced[i].qty);
+  const steps=priced.map(x=>x.qty/g),modBig=steps.reduce((a,b)=>a<b?a:b);
+  if(modBig>8000n)return null;
+  const mod=Number(modBig);
+  const stepSet=new Map();
+  for(let i=0;i<steps.length;i++){
+   const residue=Number(steps[i]%modBig), old=stepSet.get(residue);
+   if(old===undefined||steps[i]<steps[old])stepSet.set(residue,i);
+  }
+  const choices=[...stepSet.values()].filter(i=>steps[i]!==modBig);
+  const dist=Array(mod).fill(null),prev=Array(mod).fill(-1),prevItem=Array(mod).fill(-1);
+  dist[0]=0n;
+  const heap=[];
+  function push(node){let k=heap.length;heap.push(node);while(k){const p=(k-1)>>1;if(heap[p].v<=node.v)break;heap[k]=heap[p];k=p}heap[k]=node}
+  function pop(){const top=heap[0],last=heap.pop();if(heap.length){let k=0;while(true){let l=k*2+1;if(l>=heap.length)break;let r=l+1,child=(r<heap.length&&heap[r].v<heap[l].v)?r:l;if(heap[child].v>=last.v)break;heap[k]=heap[child];k=child}heap[k]=last}return top}
+  push({r:0,v:0n});
+  while(heap.length){
+   const cur=pop();if(dist[cur.r]!==cur.v)continue;
+   for(const i of choices){
+    const to=(cur.r+Number(steps[i]%modBig))%mod;
+    const d=cur.v+steps[i];
+    if(dist[to]===null||d<dist[to]){dist[to]=d;prev[to]=cur.r;prevItem[to]=i;push({r:to,v:d})}
+   }
+  }
+  const deficit=lower>baseRevenue?ceiling(lower-baseRevenue,g):0n;
+  const candidates=[];
+  const pivot=steps.findIndex(x=>x===modBig);
+  for(let i=0;i<mod;i++){
+   if(dist[i]===null)continue;
+   const count=dist[i]>=deficit?0n:ceiling(deficit-dist[i],modBig);
+   candidates.push({r:i,d:dist[i]+count*modBig,pivotCount:count});
+  }
+  candidates.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.r-b.r);
+  // Tax rounding can shift the exact bound by one cent. Test reachable
+  // revenues in ascending order until the requirement is satisfied.
+  let best=null;
+  for(let iteration=0;iteration<25000;iteration++){
+   if(!candidates.length)break;
+   let ix=0;for(let i=1;i<candidates.length;i++)if(candidates[i].d<candidates[ix].d)ix=i;
+   const x=candidates[ix];const revenue=baseRevenue+x.d*g;
+   const tax=revenue>costs?rounding((revenue-costs)*rateBp,10000n):0n;
+   const profit=revenue-costs-tax;
+   if(profit*10000n>=target*revenue){best=x;break}
+   x.d+=modBig;x.pivotCount++;
+  }
+  if(!best)return null;
+  const increments=Array(priced.length).fill(0n);
+  let r=best.r,guard=0;
+  while(r!==0&&guard++<=mod){const idx=prevItem[r];if(idx<0)return null;increments[idx]++;r=prev[r]}
+  if(r!==0)return null;
+  increments[pivot]+=best.pivotCount;
+  return increments.map((n,i)=>priced[i].unit+n);
+ }
+ function calc(input){
+  const rateBp=taxRateBp(String(input.taxRate??'15'));const netBp=10000n-rateBp;
+  const entries=input.positions.map((x,index)=>{
+   const q=checkEntry('qty',x.qty,index),p=checkEntry('purchase',x.purchase,index);
+   if(q===0n&&p>0n){const e=new Error('Позиция '+(index+1)+': укажите количество.');e.inputIndex=index;e.inputField='qty';throw e}
+   if(q>0n&&p===0n){const e=new Error('Позиция '+(index+1)+': закупочная цена должна быть больше нуля.');e.inputIndex=index;e.inputField='purchase';throw e}
+   return{index,qty:q,purchase:p,base:q*p};
+  }).filter(x=>x.qty>0n);
+  let extras=0n;
+  for(const field of ['extra','logistics','commission'])extras+=checkField(field,input[field]);
+  const target=checkField('margin',input.margin,rateBp);
+  const direct=entries.reduce((s,x)=>s+x.base,0n),costs=direct+extras;
+  if(entries.length===0){if(extras>0n){const e=new Error('Укажите количество и закупочную цену хотя бы одной позиции.');e.inputIndex=0;e.inputField='qty';throw e}return{empty:true,target,costs:0n,revenue:0n,tax:0n,profit:0n,actual:0n,entries:[],prices:new Map(),optimized:true}}
+  const weights=entries.map(x=>({...x,weight:x.base}));
+  const totalWeight=weights.reduce((s,x)=>s+x.weight,0n);
+  let allocated=0n;
+  const overheads=weights.map(x=>{const numerator=extras*x.weight;const quotient=numerator/totalWeight;allocated+=quotient;return{index:x.index,overhead:quotient,remainder:numerator%totalWeight}});
+  let remainder=extras-allocated;
+  for(const x of [...overheads].sort((a,b)=>a.remainder>b.remainder?-1:a.remainder<b.remainder?1:a.index-b.index)) {if(remainder===0n)break;x.overhead++;remainder--}
+  const shares=new Map(overheads.map(x=>[x.index,x.overhead]));
+  const priced=weights.map(x=>({...x,overhead:shares.get(x.index),unit:(x.base+shares.get(x.index))*netBp/(x.qty*(netBp-target))}));
+  function totals(){const revenue=priced.reduce((s,x)=>s+x.unit*x.qty,0n);const tax=revenue>costs?rounding((revenue-costs)*rateBp,10000n):0n;const profit=revenue-costs-tax;return{revenue,tax,profit,passes:revenue===0n?target===0n:profit*10000n>=revenue*target}}
+  let optimized=true;
+  if(priced.length>1){const result=optimizeMulti(priced,costs,target,netBp,rateBp);if(result)result.forEach((value,i)=>priced[i].unit=value);else{
+   optimized=false;
+   // Stable fallback for extreme quantities: proportional, conservative pricing.
+   priced.forEach(x=>x.unit=ceiling((x.base+x.overhead)*netBp,x.qty*(netBp-target)));
+  }}else{
+   const denom=priced[0].qty*(netBp-target);
+   const lowNumerator=costs*netBp>5000n?costs*netBp-5000n:0n;
+   priced[0].unit=ceiling(lowNumerator,denom);
+  }
+  let t=totals();
+  const cheapest=[...priced].sort((a,b)=>a.qty<b.qty?-1:a.qty>b.qty?1:a.index-b.index)[0];
+  let count=0;
+  while(!t.passes&&count<25000){cheapest.unit++;t=totals();count++}
+  if(!t.passes)throw Error('Не удалось обеспечить заданную маржу при текущих параметрах.');
+  const actual=t.revenue===0n?0n:rounding(t.profit*10000n,t.revenue);
+  return{empty:false,entries:priced,prices:new Map(priced.map(x=>[x.index,x.unit])),target,costs,revenue:t.revenue,tax:t.tax,profit:t.profit,actual,optimized};
+ }
+ function saneString(v,max=100){return typeof v==='string'?v.slice(0,max):'0'}
+ function cleanContract(raw,index){const c=newContract(index+1);c.id=(typeof raw?.id==='string'&&/^c\d{1,10}$/.test(raw.id))?raw.id:'c'+(index+1);c.name=saneString(raw?.name,100)||c.name;c.positions=Array.isArray(raw?.positions)?raw.positions.slice(0,100).map(p=>({name:saneString(p?.name||'',80),qty:saneString(p?.qty,30),purchase:saneString(p?.purchase,30)})):c.positions;if(!c.positions.length)c.positions=[zeroPosition()];c.year=/^\d{4}$/.test(String(raw?.year??''))&&Number(raw.year)>=2026&&Number(raw.year)<=2100?String(raw.year):c.year;c.taxRate=['5','15'].includes(raw?.taxRate)?raw.taxRate:'15';for(const f of ['extra','logistics','commission','margin'])c[f]=saneString(raw?.[f],30);return c}
+ let storageOK=true;
+ function readSaved(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return null;const obj=JSON.parse(raw);if(!Array.isArray(obj?.contracts)||obj.contracts.length===0||obj.contracts.length>200)throw Error('Invalid data');const contracts=obj.contracts.map(cleanContract);const ids=new Set(contracts.map(x=>x.id));if(ids.size!==contracts.length)throw Error('Duplicate ids');const nextSerial=Number.isSafeInteger(obj.nextSerial)&&obj.nextSerial>0?obj.nextSerial:contracts.length+1;return{contracts,activeId:ids.has(obj.activeId)?obj.activeId:contracts[0].id,nextSerial:Math.max(nextSerial,...contracts.map(c=>Number(c.id.slice(1))+1))}}catch(e){storageOK=false;return null}}
+ let state=readSaved()||{contracts:[newContract(1)],activeId:'c1',nextSerial:2};
+ function current(){return state.contracts.find(x=>x.id===state.activeId)}
+ function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageOK=true;$('save-status').textContent='● Сохранено автоматически'}catch(e){storageOK=false;$('save-status').textContent='⚠ Автосохранение недоступно'}}
+ function element(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el}
+ function inputNumber(raw,name,positionIndex){const e=element('input');e.type='text';e.inputMode=name==='qty'?'numeric':'decimal';e.autocomplete='off';e.value=raw;e.dataset.field=name;e.dataset.index=String(positionIndex);e.setAttribute('aria-label',(name==='qty'?'Количество':'Цена закупки')+' позиции '+(positionIndex+1));e.addEventListener('focus',()=>e.select());e.addEventListener('input',()=>{current().positions[positionIndex][name]=e.value;save();refresh()});e.addEventListener('blur',()=>{if(e.value.trim()===''){e.value='0';current().positions[positionIndex][name]='0';save();refresh()}});return e}
+ function renderTabs(){const parent=$('contract-tabs');parent.replaceChildren();for(const c of state.contracts){const b=element('button','tab'+(c.id===state.activeId?' active':''),c.name||'Без названия');b.type='button';b.title=c.name;b.setAttribute('aria-current',c.id===state.activeId?'page':'false');b.addEventListener('click',()=>{state.activeId=c.id;save();renderAll()});parent.appendChild(b)}}
+ function renderPositions(){const tbody=$('position-inputs');tbody.replaceChildren();current().positions.forEach((p,i)=>{const tr=element('tr');const name=element('td');const title=element('input');title.className='position-label-input';title.value=p.name||'';title.maxLength=80;title.placeholder='№ '+(i+1);title.title='Наименование позиции';title.setAttribute('aria-label','Наименование позиции '+(i+1));title.addEventListener('input',()=>{current().positions[i].name=title.value;save();refresh()});name.appendChild(title);const quantity=element('td');quantity.appendChild(inputNumber(p.qty,'qty',i));const purchase=element('td');purchase.appendChild(inputNumber(p.purchase,'purchase',i));const sold=element('td','position-sale','0,00');sold.dataset.saleIndex=String(i);const del=element('td');const btn=element('button','remove-pos','×');btn.type='button';btn.title='Удалить позицию '+(i+1);btn.setAttribute('aria-label',btn.title);btn.disabled=current().positions.length===1;btn.addEventListener('click',()=>{current().positions.splice(i,1);save();renderPositions();refresh()});del.appendChild(btn);tr.append(name,quantity,purchase,sold,del);tbody.appendChild(tr)})}
+ let lastResult=null;
+ function refresh(){const c=current();$('target-label').textContent='Цель: '+c.margin+'%';$('tax-label').textContent='УСН '+c.taxRate+'%';$('profit-rate').textContent=c.taxRate+'%';const info=$('tax-info');if(c.year==='2027'&&c.taxRate==='5'){info.className='tax-info warning';info.textContent='2027: ставка 5% — сценарий. Право на льготу и применимость регионального закона необходимо подтвердить.'}else{info.className='tax-info';info.textContent='Ставка '+c.taxRate+'% выбрана для планового расчёта '+c.year+' года. Это не налоговая декларация.'} $('error').style.display='none';document.querySelectorAll('[aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));document.querySelectorAll('[aria-describedby="error"]').forEach(x=>x.removeAttribute('aria-describedby'));
+  try{const r=calc(c);lastResult=r;const summary=$('summary-rows');summary.replaceChildren();
+   document.querySelectorAll('[data-sale-index]').forEach(node=>node.textContent=r.prices.has(Number(node.dataset.saleIndex))?showMoney(r.prices.get(Number(node.dataset.saleIndex))):'0,00');
+   for(const x of r.entries){const row=element('tr');for(const [col,val] of [(c.positions[x.index].name||'№ '+(x.index+1)),String(x.qty),showMoney(x.unit),showMoney(x.qty*x.unit)].entries()){const td=element('td',col===2?'selling':'',val);row.appendChild(td)}summary.appendChild(row)}
+   if(r.entries.length===0){const row=element('tr');const td=element('td','empty-note','Добавьте количество и закупочную цену позиции');td.colSpan=4;row.appendChild(td);summary.appendChild(row)}
+   $('total').textContent=showMoney(r.revenue);$('costs').textContent=showMoney(r.costs)+' ₽';$('tax').textContent=showMoney(r.tax)+' ₽';$('profit').textContent=showMoney(r.profit)+' ₽';$('actual').textContent=showPct(r.actual)+'%';
+   $('copy').disabled=r.empty;if(!r.optimized&&!r.empty){$('target-label').textContent='Цена достаточная для маржи (крупные объёмы)';}
+  }catch(e){lastResult=null;let bad=null;if(e.inputIndex!==undefined&&e.inputField){bad=document.querySelector('#position-inputs input[data-index="'+e.inputIndex+'"][data-field="'+e.inputField+'"]')}else if(e.inputField)bad=$(e.inputField);if(bad){bad.setAttribute('aria-invalid','true');bad.setAttribute('aria-describedby','error')};$('error').textContent=e.message;$('error').style.display='block';$('total').textContent='—';for(const id of ['costs','tax','profit','actual'])$(id).textContent='—';$('summary-rows').replaceChildren();document.querySelectorAll('[data-sale-index]').forEach(n=>n.textContent='—');$('copy').disabled=true;}
+ }
+ function renderAll(){renderTabs();$('contract-name').value=current().name;$('tax-year').value=current().year;$('tax-rate').value=current().taxRate;for(const id of ['extra','logistics','commission','margin'])$(id).value=current()[id];renderPositions();refresh()}
+ $('tax-year').addEventListener('change',e=>{const c=current();c.year=e.target.value;c.taxRate=c.year==='2026'?'5':'15';$('tax-rate').value=c.taxRate;save();refresh()});
+ $('tax-rate').addEventListener('change',e=>{current().taxRate=e.target.value;save();refresh()});
+ for(const id of ['extra','logistics','commission','margin']){const e=$(id);e.addEventListener('focus',()=>e.select());e.addEventListener('input',()=>{current()[id]=e.value;save();refresh()});e.addEventListener('blur',()=>{if(e.value.trim()===''){e.value='0';current()[id]='0';save();refresh()}})}
+ $('contract-name').addEventListener('input',e=>{current().name=e.target.value;renderTabs();save()});
+ $('add-position').addEventListener('click',()=>{if(current().positions.length>=100){alert('Допустимо не более 100 позиций в одном контракте.');return}current().positions.push(zeroPosition());save();renderPositions();refresh();const e=$('position-inputs').lastElementChild?.querySelector('input');e?.focus()});
+ $('add-contract').addEventListener('click',()=>{if(state.contracts.length>=200){alert('Допустимо не более 200 контрактов.');return}const c=newContract(state.nextSerial++);state.contracts.push(c);state.activeId=c.id;save();renderAll()});
+ $('duplicate').addEventListener('click',()=>{if(state.contracts.length>=200){alert('Допустимо не более 200 контрактов.');return}const c=JSON.parse(JSON.stringify(current()));c.id='c'+state.nextSerial++;c.name=(c.name+' — копия').slice(0,100);state.contracts.push(c);state.activeId=c.id;save();renderAll()});
+ $('delete-contract').addEventListener('click',()=>{const c=current();if(!confirm('Удалить «'+c.name+'»? Данные этого контракта будут удалены.'))return;state.contracts=state.contracts.filter(x=>x.id!==c.id);if(!state.contracts.length){const next=newContract(state.nextSerial++);state.contracts=[next]}state.activeId=state.contracts[0].id;save();renderAll()});
+ $('copy').addEventListener('click',async()=>{if(!lastResult||lastResult.empty)return;const copied=showMoney(lastResult.revenue).replace(/\s/g,'').replace(',','.');let ok=false;try{await navigator.clipboard.writeText(copied);ok=true}catch{}if(!ok){const ta=element('textarea');ta.value=copied;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}if(!ok){alert('Не удалось скопировать автоматически. Сумма: '+copied);return}const button=$('copy');button.textContent='Скопировано';setTimeout(()=>{button.innerHTML='Копировать<br>сумму'},1350)});
+ // Offline PDF export: high-resolution A4 image pages inside a standards-compliant PDF.
+ // Exports only the chosen contract. Never opens the print dialog or uses the network.
+ function buildPdfDocument(contract, result){
+  const WIDTH=1654, HEIGHT=2339, L=98, R=WIDTH-98, CONTENT=R-L, BOTTOM=2115;
+  const imagePages=[]; let canvas,ctx,y,pageNumber=0,textLayer=[];
+  const date=new Date().toLocaleDateString('ru-RU');
+  function colorText(text,x,top,font,color,align='left',maxWidth){
+   ctx.font=font;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='top';
+   textLayer.push({text:String(text),x,top,size:Number((font.match(/(\d+)px/)||[])[1]||24),align,maxWidth});
+   if(maxWidth!==undefined)ctx.fillText(String(text),x,top,maxWidth);else ctx.fillText(String(text),x,top);
+  }
+  function wrapText(text,maxWidth,font,maxLines=5){
+   ctx.font=font;const words=String(text).split(/\s+/).filter(Boolean), lines=[];let line='';
+   for(const word of words){const candidate=line?line+' '+word:word;
+    if(ctx.measureText(candidate).width<=maxWidth){line=candidate;continue}
+    if(line){lines.push(line);line=''}
+    if(ctx.measureText(word).width<=maxWidth){line=word;continue}
+    let part='';for(const char of [...word]){if(part&&ctx.measureText(part+char).width>maxWidth){lines.push(part);part=''}part+=char}line=part;
+   }
+   if(line)lines.push(line);
+   if(!lines.length)lines.push('—');
+   if(lines.length>maxLines){const kept=lines.slice(0,maxLines);kept[maxLines-1]=kept[maxLines-1].replace(/.{0,3}$/u,'…');return kept}
+   return lines;
+  }
+  function line(yPos){ctx.fillStyle='#dbe4ec';ctx.fillRect(L,yPos,CONTENT,2)}
+  function newPage(continuation){
+   textLayer=[];canvas=document.createElement('canvas');canvas.width=WIDTH;canvas.height=HEIGHT;
+   ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Браузер не поддерживает создание PDF.');
+   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,WIDTH,HEIGHT);
+   ctx.fillStyle='#183754';ctx.fillRect(0,0,WIDTH,15);
+   const title=wrapText(contract.name||'Контракт',CONTENT,'bold 43px Arial, sans-serif',2);
+   title.forEach((value,i)=>colorText(value,L,79+i*48,'bold 43px Arial, sans-serif','#183754'));
+   colorText('РАСЧЁТ МИНИМАЛЬНОЙ АУКЦИОННОЙ ЦЕНЫ',L,183,'bold 22px Arial, sans-serif','#61758b');
+   colorText(date+'  ·  УСН '+contract.taxRate+'% / '+contract.year+'  ·  '+(continuation?'Продолжение':'Выбранный контракт'),R,183,'22px Arial, sans-serif','#61758b','right');
+   line(225);y=260;pageNumber++;
+  }
+  function finishPage(){
+   line(2241);
+   colorText('Расчёт только выбранного контракта. Суммы других контрактов не включены.',L,2265,'20px Arial, sans-serif','#6a7f94');
+   colorText('Страница '+pageNumber,R,2265,'20px Arial, sans-serif','#6a7f94','right');
+   const data=canvas.toDataURL('image/jpeg',0.9);
+   if(!data.startsWith('data:image/jpeg;base64,'))throw Error('Ошибка формирования страницы PDF.');
+   const raw=atob(data.slice(data.indexOf(',')+1));const bytes=new Uint8Array(raw.length);
+   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+   imagePages.push({jpeg:bytes,text:textLayer});
+  }
+  function tableHeader(){
+   ctx.fillStyle='#eaf0f5';ctx.fillRect(L,y,CONTENT,66);
+   const top=y+19, ff='bold 21px Arial, sans-serif', col='#344f6a';
+   colorText('Позиция',L+13,top,ff,col);
+   colorText('Кол-во',L+680,top,ff,col,'right');
+   colorText('Закупка/шт.',L+948,top,ff,col,'right');
+   colorText('Цена/шт.',L+1185,top,ff,col,'right');
+   colorText('Сумма',R-10,top,ff,col,'right');y+=70;
+  }
+  newPage(false);
+  ctx.fillStyle='#e9f5ee';ctx.fillRect(L,y,CONTENT,173);
+  colorText('МИНИМАЛЬНАЯ СУММА КОНТРАКТА',L+28,y+29,'bold 25px Arial, sans-serif','#2f6c4c');
+  colorText(showMoney(result.revenue)+' ₽',L+28,y+78,'bold 66px Arial, sans-serif','#12623d','left',CONTENT-55);y+=210;
+  colorText('ПОЗИЦИИ КОНТРАКТА',L,y,'bold 28px Arial, sans-serif','#203b56');y+=53;tableHeader();
+  for(const position of result.entries){
+   const title=contract.positions[position.index].name||'Позиция '+(position.index+1);
+   const textLines=wrapText(title,545,'24px Arial, sans-serif',3);
+   const rowHeight=Math.max(72,textLines.length*34+20);
+   if(y+rowHeight>BOTTOM){finishPage();newPage(true);colorText('ПОЗИЦИИ КОНТРАКТА · ПРОДОЛЖЕНИЕ',L,y,'bold 28px Arial, sans-serif','#203b56');y+=55;tableHeader()}
+   if(position.index%2===0){ctx.fillStyle='#f8fafc';ctx.fillRect(L,y,CONTENT,rowHeight)}
+   for(let n=0;n<textLines.length;n++)colorText(textLines[n],L+13,y+14+n*34,'24px Arial, sans-serif','#233d56');
+   const rowY=y+(rowHeight-28)/2;
+   colorText(position.qty.toString(),L+680,rowY,'24px Arial, sans-serif','#233d56','right');
+   colorText(showMoney(position.purchase),L+948,rowY,'23px Arial, sans-serif','#233d56','right',245);
+   colorText(showMoney(position.unit),L+1185,rowY,'bold 23px Arial, sans-serif','#146841','right',220);
+   colorText(showMoney(position.unit*position.qty),R-10,rowY,'bold 23px Arial, sans-serif','#233d56','right',265);
+   ctx.fillStyle='#e5ebf1';ctx.fillRect(L,y+rowHeight-1,CONTENT,1);y+=rowHeight;
+  }
+  if(y+650>BOTTOM){finishPage();newPage(true)}
+  y+=30;colorText('РАСХОДЫ И ИТОГИ',L,y,'bold 29px Arial, sans-serif','#203b56');y+=61;
+  const items=[
+   ['Дополнительные расходы',showMoney(money(contract.extra))+' ₽'],
+   ['Логистика',showMoney(money(contract.logistics))+' ₽'],
+   ['Комиссия площадки',showMoney(money(contract.commission))+' ₽'],
+   ['Все расходы',showMoney(result.costs)+' ₽'],
+   ['УСН '+contract.taxRate+'%',showMoney(result.tax)+' ₽'],
+   ['Чистая прибыль',showMoney(result.profit)+' ₽'],
+   ['Целевая маржа',showPct(result.target)+'%'],
+   ['Фактическая маржа',showPct(result.actual)+'%']
+  ];
+  for(let i=0;i<items.length;i++){
+   const x=L+(i%2)*((CONTENT+16)/2),w=(CONTENT-16)/2,h=92;
+   const yy=y+Math.floor(i/2)*108;
+   ctx.fillStyle='#f3f7fa';ctx.fillRect(x,yy,w,h);
+   colorText(items[i][0],x+18,yy+12,'21px Arial, sans-serif','#6a7d8f');
+   colorText(items[i][1],x+18,yy+43,'bold 30px Arial, sans-serif',i===5?'#137047':'#213f5a','left',w-36);
+  }
+  y+=451;
+  colorText('В расходы включены: закупка, логистика, комиссия и доп. затраты.',L,y,'21px Arial, sans-serif','#5f7589');
+  colorText('УСН '+contract.taxRate+'% ('+contract.year+'). НДС, взносы и минимум 1% не включены.',L,y+34,'21px Arial, sans-serif','#5f7589');
+  finishPage();
+  return packPdfImages(imagePages,WIDTH,HEIGHT);
+ }
+ function packPdfImages(imagePages,width,height){
+  // A4 visual PDF with a real searchable/selectable Unicode text layer.
+  // Text glyphs are carried in a tiny zero-ink Type3 mapping font, while the
+  // images preserve exact browser typography. No font files or network needed.
+  const encoder=new TextEncoder(),parts=[];let countBytes=0;const offsets=[0];
+  function write(str){const data=encoder.encode(str);parts.push(data);countBytes+=data.length}
+  function binary(bytes){parts.push(bytes);countBytes+=bytes.length}
+  function startObject(id){offsets[id]=countBytes;write(id+' 0 obj\n')}
+  const pageCount=imagePages.length,fontId=3+pageCount*3,charId=fontId+1,cmapId=fontId+2,lastId=cmapId;
+  const charList=[];const chars=new Map();
+  for(const pg of imagePages)for(const item of pg.text)for(const char of Array.from(item.text)){
+   if(chars.has(char))continue;
+   if(chars.size>=254)continue;
+   const code=chars.size+1;chars.set(char,code);charList.push(char);
+  }
+  const esc=x=>String(x).replace(/[^\x20-\x7e]/g,'_');
+  function pdfText(text){let code='';for(const c of Array.from(text)){const n=chars.get(c);if(n)code+=n.toString(16).padStart(2,'0')}return code}
+  function contentFor(pg){
+   let out='q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n';
+   for(const item of pg.text){
+    const code=pdfText(item.text);if(!code)continue;
+    const size=Math.max(3,item.size*841.89/height), y=(height-item.top-item.size*.85)*841.89/height;
+    let x=item.x*595.28/width;
+    if(item.align==='right')x-=Math.min(500,item.text.length*size*.48);
+    if(item.align==='center')x-=Math.min(500,item.text.length*size*.24);
+    out+='BT /F1 '+size.toFixed(2)+' Tf 3 Tr 1 0 0 1 '+x.toFixed(2)+' '+y.toFixed(2)+' Tm <'+code+'> Tj ET\n';
+   }
+   return out;
+  }
+  write('%PDF-1.4\n%\xD7\xD8\xD9\xDA\n');
+  startObject(1);write('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  startObject(2);write('<< /Type /Pages /Count '+pageCount+' /Kids ['+imagePages.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>\nendobj\n');
+  for(let i=0;i<pageCount;i++){
+   const pid=3+i*3,cid=pid+1,iid=pid+2,content=contentFor(imagePages[i]);
+   startObject(pid);write('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 '+fontId+' 0 R >> /XObject << /Im0 '+iid+' 0 R >> >> /Contents '+cid+' 0 R >>\nendobj\n');
+   startObject(cid);write('<< /Length '+encoder.encode(content).length+' >>\nstream\n'+content+'endstream\nendobj\n');
+   const jpeg=imagePages[i].jpeg;
+   startObject(iid);write('<< /Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n');
+   binary(jpeg);write('\nendstream\nendobj\n');
+  }
+  const differences=charList.map((_,i)=>'/blank').join(' ');
+  startObject(fontId);write('<< /Type /Font /Subtype /Type3 /FontBBox [0 0 0 0] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /blank '+charId+' 0 R >> /Encoding << /Type /Encoding /Differences [1 '+differences+'] >> /FirstChar 1 /LastChar '+charList.length+' /Widths ['+charList.map(()=>1000).join(' ')+'] /Resources << >> /ToUnicode '+cmapId+' 0 R >>\nendobj\n');
+  startObject(charId);write('<< /Length 7 >>\nstream\n0 0 d0\nendstream\nendobj\n');
+  const toUnicode=x=>{let s='';for(const unit of Array.from(x)){const code=unit.codePointAt(0);if(code<=0xFFFF){s+=code.toString(16).padStart(4,'0')}else{const v=code-0x10000;s+=(0xD800+(v>>10)).toString(16).padStart(4,'0')+(0xDC00+(v&0x3FF)).toString(16).padStart(4,'0')}}return s};
+  let cmap='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n';
+  for(let k=0;k<charList.length;k+=100){const batch=charList.slice(k,k+100);cmap+=batch.length+' beginbfchar\n';batch.forEach((c,j)=>{cmap+='<'+(k+j+1).toString(16).padStart(2,'0')+'> <'+toUnicode(c)+'>\n'});cmap+='endbfchar\n'}
+  cmap+='endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n';
+  startObject(cmapId);write('<< /Length '+encoder.encode(cmap).length+' >>\nstream\n'+cmap+'endstream\nendobj\n');
+  const xrefStart=countBytes;write('xref\n0 '+(lastId+1)+'\n0000000000 65535 f \n');
+  for(let id=1;id<=lastId;id++)write(String(offsets[id]).padStart(10,'0')+' 00000 n \n');
+  write('trailer\n<< /Size '+(lastId+1)+' /Root 1 0 R >>\nstartxref\n'+xrefStart+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+ }
+ // Exposed solely for deterministic verification of calculations and persisted state.
+ window.AuctionCalc={calc,money,qty,margin,taxRateBp,formatMoney:showMoney,storageKey:STORAGE_KEY};
+ save();renderAll();
+})();
+</script>
+</body>
+</html>
