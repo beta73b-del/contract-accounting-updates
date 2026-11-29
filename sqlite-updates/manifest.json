@@ -1,13 +1,15 @@
 {
   "format": 1,
-  "version": 33,
-  "minVersion": 32,
-  "notes": "Сборка 033: диагностика и резервные способы чтения Google Drive и Яндекс Диска, сохранение проверки целостности архива.",
+  "version": 34,
+  "minVersion": 33,
+  "notes": "Сборка 034: три автоматических локальных ZIP; ручное сохранение с выбором папки без внешней ротации; дата и время архива.",
   "files": {
-    "server.py": "f68dbae701fc72fb4a6b9133ce5dec52960077af254e59aafeddd42572bfb937",
-    "version.json": "9e80362c85748c9e98ab5ad7a049824aec1a224252654e3000f1d1b5a6d4efea",
-    "BUILD.txt": "aead71c634b139ae93980b41bee0cb8cdd82a9089ab62bf5e8c3741ff49bcb8b",
-    "browser-check.html": "a64789f1382a375f13ab8c8d2e815cb58023d6b3ef08b10cd4029f6061f52d3d",
-    "original-ui-sha256.json": "99793102851e2e324ad6851e5a7e6b7bce9bc3e9bdee0d9b14df6e1babc0f433"
+    "server.py": "5cafcd32160074977fe1ffc63a35a739fddc9c56a2bf9ac94458fc6326a26ab6",
+    "version.json": "cf0adfbd9900b1eb81a03e93bdae5e6fd8e2a7604d55dd0391688bd5fa4b008b",
+    "BUILD.txt": "5a6402892c69dca0aa1b374618288cb5c0461dc71da3d543fc99b21723a10cad",
+    "browser-check.html": "869bd03e682b2dc39549ac17c5177be7f9d70ed38bb5e060ed26c70e8e3eb26b",
+    "original-ui-sha256.json": "21c44086da6cb5735c67ab413ee586b159ef1a02824a70cf9f1684c02cfff543",
+    "app/app.mjs": "74d410a5ae5920271c4a7ac096ba89435bf92b3b32e93ae33df090b72f32485f",
+    "app/index.html": "b82c09c478f9118a2c4b6e3952a7500602aec9da879eda5aba15ded6e40ff1ba"
   }
 }
