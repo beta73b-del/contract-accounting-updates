@@ -1,15 +1,15 @@
 {
   "format": 1,
-  "version": 30,
-  "minVersion": 29,
-  "notes": "Сборка 030: в карточке контракта площадку можно выбрать из прежнего списка или ввести вручную (до 120 символов).",
+  "version": 31,
+  "minVersion": 30,
+  "notes": "Сборка 031: одна редактируемая папка резервных копий; дата последней успешной копии и доступность диска; локальные страховочные копии SQLite сохранены.",
   "files": {
-    "server.py": "a582f5d861e4a71081a5a62788e6d0ca51bfc5e6f9271d9c2def69b5c977b6ec",
-    "original-ui-sha256.json": "24bf798904ced810ea4125b69f346cc60d8856b63076d8a1b1bed60021dde64a",
-    "version.json": "60f711ad176c62687fe73485730d030a7bfd4e2ad94597786ee3ddbad3a70985",
-    "browser-check.html": "14b1db0a037c958b2df59db94c739b411e8c5effb55f0013768059b6438ae50a",
-    "BUILD.txt": "28a8cff7589e13e1c47c742b6c65ce9c89fcafcf31fe33063a6486ea9ffff877",
-    "app/app.mjs": "45233ad0bc55eb779638f07819859db1e85c135b140c26138c134a487211deb4",
-    "app/index.html": "9d11d18130422d4a03e5e553748184897865d5a10f9f0fcad9b44e3a4e615894"
+    "server.py": "ff0aaa2853ec14b7069283c8638e767f67eb89ff6440cadaf79ac79d01496101",
+    "original-ui-sha256.json": "fce4f35493c6bd3ad3b570334c996c345bf9d724599f9bceb558afa51473afad",
+    "version.json": "afca1710dd35c1d97bfcd6417e5b50ad2944d2ecf539a1f3021b630a5fdf5eb9",
+    "browser-check.html": "93cd7ccaa2540c2be81b4d06187d83d7a0300d7f3d62725a58bd4a157743a6f5",
+    "BUILD.txt": "67dc8c6f3ffd0089b4ccc00f570ee75a19ffb08c275c5e54421c95548568f735",
+    "app/app.mjs": "8c39789a896fa195381f760cd66849a4d9bff7e75e4f0378bd0fb9752cb9975e",
+    "app/index.html": "107f6e016ada34208391cbf022e2d759602c537fed53bbab708586e01a5c4216"
   }
 }
