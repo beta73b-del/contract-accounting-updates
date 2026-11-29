@@ -1,5 +1,9 @@
 # Contract Accounting Updates
 
+## ContractsIP SQLite — macOS Preview 033 (29.11.2026)
+
+Отдельная ветка [macos-preview-033](https://github.com/beta73b-del/contract-accounting-updates/tree/macos-preview-033), [ZIP для Mac](https://github.com/beta73b-del/contract-accounting-updates/archive/refs/heads/macos-preview-033.zip), коммит `7463358c4de1b7c08aef1d78f94cc1338ef3eec9`. Самостоятельный исходный комплект с Start.command и Python 3.11+, импорт полного локального ZIP формата 2 сборок 027–033. Персональные шаблоны и данные только из архива пользователя, не из GitHub. Облако, Windows OTA, автозапуск и выбор браузера отключены; основной Windows OTA 033 не изменён. Linux QA: реальный архив 027, 11 контрактов, 48 документов, 6 таблиц за исключением служебных settings, 28/28 UI, HTTP, локальный архив, отказ повреждённого ZIP и перезаписи, SIGTERM. Mac, Finder, Safari, PDF на Mac, подписанный DMG/APP и фактический импорт 033 не испытаны. Не готовый производственный релиз; требуется приемка на Mac. [QA](https://github.com/beta73b-del/contract-accounting-updates/blob/macos-preview-033/QA.md).
+
 Репозиторий обновлений приложения **«Учет заключенных контрактов»**.
 
 ## Продолжение разработки
