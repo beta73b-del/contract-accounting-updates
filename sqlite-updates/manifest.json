@@ -1,7 +1,7 @@
 {
   "format": 1,
   "version": 32,
-  "minVersion": 31,
+  "minVersion": 29,
   "notes": "Сборка 032: ежедневные резервные копии при изменениях, по три копии, прямое подключение Google Drive и Яндекс Диска, восстановление из облака.",
   "files": {
     "server.py": "daaab29d1d30286edd839a3cd5e39fbe40aa9ca9c5b57da1e5b8d105798bce47",
