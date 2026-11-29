@@ -42,7 +42,7 @@
   start();
 })();
 </script>
-<style>#backupProvider option[value="google"],#backupProvider option[value="yandex"]{display:none} #connectCloud,#listCloudArchives,#restoreCloudNow,#chooseBrowser,#checkUpdate,#installUpdate,#launchAutostart,#launchAutoOpen{display:none!important} #launchBrowser option:not([value="system"]){display:none}</style></head>
+<style>#chooseBrowser,#checkUpdate,#installUpdate,#launchAutostart,#launchAutoOpen{display:none!important} #launchBrowser option:not([value="system"]){display:none}</style></head>
 
 <body>
 
@@ -704,25 +704,14 @@
           <div class="settings-block"><h2>Резервное копирование</h2>
             <p id="settingsCloudStatus" class="settings-status" role="status"></p>
             <div class="system-line"><span>Последний полный локальный архив (МСК)</span><strong id="settingsLocalArchiveAt">—</strong></div>
-            <div class="system-line"><span>Последняя успешная внешняя копия (МСК)</span><strong id="settingsCloudAt">—</strong></div>
-            <p>Автоматически один раз в сутки при наличии изменений. Хранятся три последних локальных архива, три копии SQLite и три архива в выбранном хранилище. При ошибке передачи — повтор без создания дубликата. Страховка перед восстановлением хранится отдельно.</p>
-            <div class="field"><label for="backupProvider">Место хранения</label><select id="backupProvider"><option value="local">Локальный или внешний диск</option><option value="google">Google Drive напрямую</option><option value="yandex">Яндекс Диск напрямую</option></select></div>
-            <div id="backupFolderFields">
-              <div class="system-line"><span>Доступность папки</span><strong id="settingsFolderAvailability" role="status">Проверяется…</strong></div>
-              <div class="field"><label for="settingCloud">Папка резервных копий (необязательно)</label><input type="text" id="settingCloud"><small>При пустом поле сохраняются три полных архива внутри приложения. При выбранной папке дополнительно сохраняется проверенная копия на другом диске.</small></div>
-              <div class="action-row"><button class="btn btn-secondary" type="button" id="chooseCloudFolder">Выбрать папку</button></div>
-            </div>
-            <div id="backupDirectFields" hidden>
-              <p id="cloudAccountStatus" role="status">Аккаунт не подключён</p>
-              <small>Первое подключение автоматически загружает проверенный rclone. В браузере разрешите доступ к выбранному облаку. Для доступа к ранее созданным архивам Google требуется разрешение на чтение и запись файлов диска. Пароль в программу вводить не нужно.</small>
-              <div class="action-row"><button class="btn btn-secondary" type="button" id="connectCloud">Подключить аккаунт</button></div>
-              <div class="action-row"><button class="btn btn-secondary" type="button" id="listCloudArchives">Найти архивы в облаке</button></div>
-              <div class="field"><label for="restoreCloudArchive">Восстановление из облака</label><select id="restoreCloudArchive"><option value="">Выберите архив</option></select></div>
-              <div class="action-row"><button class="btn btn-secondary" type="button" id="restoreCloudNow">Восстановить выбранный архив</button></div>
-              <small>На новом компьютере сначала подключите аккаунт и восстановите нужный архив, не сохраняя новое место хранения до восстановления.</small>
-            </div>
-            <p id="settingsLegacyRemote" class="settings-status" hidden>Старая настройка rclone сохранена до выбора нового места хранения.</p>
-            <div class="action-row"><button class="btn btn-secondary" type="button" id="syncNow">Создать копию сейчас</button></div>
+            <p>Автоматически раз в сутки при изменениях, пока приложение работает. Хранятся три последних полных локальных ZIP. Старые удаляются только после создания проверенного нового архива.</p>
+            <div id="localArchiveList" class="settings-status" role="status"></div>
+            <div class="action-row"><button class="btn btn-secondary" type="button" id="openFullBackupFolder">Открыть папку полных архивов</button></div>
+            <h3>Ручное сохранение</h3>
+            <div class="system-line"><span>Последняя ручная копия (МСК)</span><strong id="settingsManualAt">—</strong></div>
+            <p id="settingsManualPath" class="settings-status"></p>
+            <div class="action-row"><button class="btn btn-primary" type="button" id="manualBackupNow">Сохранить резервную копию…</button></div>
+            <small>Выберите любую доступную папку: флешка, внешний диск или папка облачного клиента. Каждый архив содержит дату и время. Внешние архивы не удаляются автоматически; загрузку на сервер проверяет облачный клиент, не приложение.</small>
           </div>
 
           <div class="action-row"><button class="btn btn-primary" type="submit">Сохранить настройки</button></div>
@@ -754,12 +743,12 @@
 
       <div class="panel backup-panel">
 
-        <h2>Локальные страховочные копии SQLite</h2><p>Только база данных, без документов. Это отдельная защита на случай недоступности выбранного диска.</p><div class="system-line"><span>Последняя локальная копия (МСК)</span><strong id="settingsBackupAt">—</strong></div>
+        <h2>Локальные страховочные копии SQLite</h2><p>Только база данных, без документов. Три технические страховочные копии; отдельная защита при восстановлении и опасных операциях.</p><div class="system-line"><span>Последняя локальная копия (МСК)</span><strong id="settingsBackupAt">—</strong></div>
 
         <div class="system-line"><span>Файл локальной копии</span><strong id="settingsBackupPath">—</strong></div>
         <p id="settingsBackupWarning" class="settings-status" role="status"></p>
 
-        <div class="action-row"><button class="btn btn-secondary" type="button" id="settingsBackupNow">Создать копию сейчас</button><button class="btn btn-secondary" type="button" id="openBackupFolder">Открыть папку копий</button></div>
+        <div class="action-row"><button class="btn btn-secondary" type="button" id="settingsBackupNow">Создать локальную копию сейчас</button><button class="btn btn-secondary" type="button" id="openBackupFolder">Открыть папку копий</button></div>
 
         <div class="field restore-field"><label for="restoreBackup">Восстановление из копии</label><select id="restoreBackup"><option value="">Выберите копию</option></select><small>Частичное восстановление из старых локальных копий SQLite: контракты и склад. Заметки, конкуренты, папки, настройки и черновики остаются текущими. Для полного восстановления используйте ZIP ниже.</small></div>
 
@@ -1207,7 +1196,7 @@
 
 </dialog>
 
-<script type="module" src="/app/app.mjs?v=build032-backup1"></script>
+<script type="module" src="/app/app.mjs?v=build034-manual1"></script>
 
 <dialog id="commonExpenseDialog" class="common-expense-dialog" aria-labelledby="commonExpenseTitle">
   <div class="common-expense-heading"><h2 id="commonExpenseTitle"></h2><button class="btn btn-secondary" type="button" id="commonExpenseClose">Закрыть</button></div>
@@ -1222,7 +1211,7 @@
   <div class="table-scroll"><table class="common-expense-table"><thead><tr><th>Дата</th><th>Назначение</th><th>Сумма</th><th>Действия</th></tr></thead><tbody id="commonExpenseRows"></tbody></table></div>
   <div class="common-expense-total">Итого за месяц <strong id="commonExpenseTotal"></strong></div>
 </dialog>
-<script>document.addEventListener('DOMContentLoaded',()=>{const n=document.createElement('div');n.textContent='macOS • предварительная версия 033 • локальные архивы; облако и автообновление пока не поддерживаются';n.style.cssText='position:fixed;bottom:0;left:0;right:0;text-align:center;background:#edf2f7;color:#334155;font-size:12px;z-index:100;padding:3px;pointer-events:none';document.body.appendChild(n);});</script></body>
+<script>document.addEventListener('DOMContentLoaded',()=>{const n=document.createElement('div');n.textContent='macOS • предварительная версия 034 • локальные архивы; облако и автообновление пока не поддерживаются';n.style.cssText='position:fixed;bottom:0;left:0;right:0;text-align:center;background:#edf2f7;color:#334155;font-size:12px;z-index:100;padding:3px;pointer-events:none';document.body.appendChild(n);});</script></body>
 
 </html>
 

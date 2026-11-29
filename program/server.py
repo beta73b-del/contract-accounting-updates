@@ -8,7 +8,7 @@ from urllib.error import URLError
 import math
 import auxiliary as a
 from auxiliary import *
-PORT=int(os.environ.get("CONTRACTSIP_PORT", "8877")); BUILD="sqlite-macos-preview-20261129-build-033"; NONCE=secrets.token_hex(32); INSTANCE=secrets.token_hex(16); LOCK=threading.RLock()
+PORT=int(os.environ.get("CONTRACTSIP_PORT", "8877")); BUILD="sqlite-macos-preview-20261129-build-034"; NONCE=secrets.token_hex(32); INSTANCE=secrets.token_hex(16); LOCK=threading.RLock()
 
 # 029: use the new name builder for new links only. Preserve local auxiliary.py and its personal templates.
 def contract_folder_name(customer,product,id):
@@ -182,12 +182,12 @@ def meta(c,check_folder=False):
         local_at='';last=None;warning='Не удалось проверить локальные копии: '+str(e)
     cloud_path=settings.get('cloudPath','');cloud_at=settings.get('cloudAt','');status=settings.get('cloudStatus','Локальная база SQLite; облако не настроено')
     result=dict(backupAt=local_at,backupPath=str(last) if last else '',backupWarning=warning,cloudStatus=status,cloudAt=cloud_at,cloudPath=cloud_path,cloudVerified=settings.get('cloudVerified') is True,cloudVerifyAt=settings.get('cloudVerifyAt',''),cloudLastVerifiedAt=settings.get('cloudLastVerifiedAt',''),cloudLastVerifiedPath=settings.get('cloudLastVerifiedPath',''),cloudServerPath=settings.get('cloudServerPath',''),cloudChecksum=settings.get('cloudChecksum',''),cloudSize=settings.get('cloudSize',0),cloudPending=bool(settings.get('cloudPending')),cloudCheckError=settings.get('cloudCheckError',''),cloudRetentionWarning=settings.get('cloudRetentionWarning',''))
-    result['localArchiveAt']=settings.get('autoBackupAt',settings.get('autoBackupDay',''));result['cloudConnected']=managed_ready(settings.get('cloudRemote',''));result['cloudAuth']=cloud_auth_status()
-    if check_folder:result['cloudFolderAvailability']=backup_folder_availability(settings.get('cloudFolder',''))
+    result['localArchiveAt']=settings.get('autoBackupAt',settings.get('autoBackupDay',''));result['cloudConnected']=False;result['cloudAuth']={};result['localArchives']=full_local_list();result['manualBackupAt']=settings.get('backupManualAt','');result['manualBackupPath']=settings.get('backupManualPath','')
+    if check_folder:result['cloudFolderAvailability']='not_configured'
     return result
 
 def boot(c):
-    settings=snapshot(c,'settings',{});return dict(owner=snapshot(c,'owner'),records=records(c),stock=snapshot(c,'stock'),finance=snapshot(c,'finance'),notes=snapshot(c,'notes'),cloudFolder=settings.get('cloudFolder',''),defaultCloudFolder='',cloudRemote=settings.get('cloudRemote',''),dbPath=str(DB),nonce=NONCE,version=int(BUILD.rsplit('-',1)[1]),launch=launch_settings(),browsers=detect_browsers(),port=PORT,uiState=settings.get('uiState',{}),**meta(c))
+    settings=snapshot(c,'settings',{});return dict(owner=snapshot(c,'owner'),records=records(c),stock=snapshot(c,'stock'),finance=snapshot(c,'finance'),notes=snapshot(c,'notes'),cloudFolder='',defaultCloudFolder='',cloudRemote='',dbPath=str(DB),nonce=NONCE,version=int(BUILD.rsplit('-',1)[1]),launch=launch_settings(),browsers=detect_browsers(),port=PORT,uiState=settings.get('uiState',{}),**meta(c))
 def update_meta(c,**values):
     settings=snapshot(c,'settings',{});settings.update(values);put(c,'settings',settings);return settings
 def changed(c):return dict(records=records(c),stock=snapshot(c,'stock'),finance=snapshot(c,'finance'),**meta(c))
@@ -646,7 +646,7 @@ def full_restore(b):
             verify_ui()
         with connect() as c:
             # Historical success markers refer to the old PC/archive, not the restored state.
-            cfg=snapshot(c,'settings',{});cfg={k:v for k,v in cfg.items() if not k.startswith(('autoBackup','backup','cloud')) or k in ('cloudFolder','cloudRemote')};cfg.update(cloudFolder=current_config.get('cloudFolder',''),cloudRemote=current_config.get('cloudRemote',''),cloudStatus='Данные восстановлены; проверьте подключение облака на этом ПК',cloudVerified=False);put(c,'settings',cfg)
+            cfg=snapshot(c,'settings',{});cfg={k:v for k,v in cfg.items() if not k.startswith(('autoBackup','backup','cloud')) or k in ('cloudFolder','cloudRemote')};cfg.update(cloudFolder='',cloudRemote='',cloudStatus='Данные восстановлены; внешние копии сохраняются вручную',cloudVerified=False);put(c,'settings',cfg)
         count=len(records_from_db());marker.unlink();return dict(ok=True,safetyPath=str(safety),records=count,restartRecommended=True)
     except Exception:
         if marker.exists():recover_full_restore()
@@ -685,44 +685,61 @@ def copy_verified_archive(source,dest):
 
 def safe_sync_copy(c,backup_file=None,force=True):
     if snapshot(c,'settings') is None:put(c,'settings',{});c.commit()
-    cfg=snapshot(c,'settings',{});raw=cfg.get('cloudFolder','');remote=cloud_remote(cfg.get('cloudRemote',''));day=today()
-    last=Path(cfg.get('autoBackupArchive',''));valid=False
+    cfg=snapshot(c,'settings',{})
+    if cfg.get('cloudRemote') or cfg.get('cloudFolder') or cfg.get('cloudPending') or not cfg.get('backupLocalOnly'):
+        cfg={k:v for k,v in cfg.items() if not k.startswith('cloud')}
+        cfg.update(backupLocalOnly=True,cloudFolder='',cloudRemote='',cloudPending=None,cloudVerified=False,cloudStatus='Автоматические копии только внутри приложения')
+        put(c,'settings',cfg);c.commit()
+    day=today();last=Path(cfg.get('autoBackupArchive',''));valid=False
     try:
         if not force and cfg.get('autoBackupDay')==day and not cfg.get('autoBackupRetry') and last.is_file() and last.parent.resolve()==local_archive_dir().resolve() and ARCHIVE_NAME.fullmatch(last.name) and last.stat().st_size==cfg.get('autoBackupSize'):
-            # The daily archive already exists. Do not re-read every document repeatedly.
-            if remote and (cfg.get('cloudPending') or cfg.get('cloudVerified')):return cfg
-            if not remote and (not raw or cfg.get('cloudPath') and Path(cfg['cloudPath']).is_file()):return cfg
-    except OSError:pass
-    try:fp=backup_fingerprint(c)
+            return cfg
+        fp=backup_fingerprint(c)
+        valid=archive_valid(last,cfg)
+    except (OSError,ValueError) as e:
+        # A vanished or damaged archive must be replaced; invalid source data must fail safely.
+        try:fp=backup_fingerprint(c)
+        except Exception as exc:return update_meta(c,autoBackupRetry=True,cloudStatus='ОШИБКА подготовки резервной копии: '+str(exc))
     except Exception as e:return update_meta(c,autoBackupRetry=True,cloudStatus='ОШИБКА подготовки резервной копии: '+str(e))
-    try:valid=archive_valid(last,cfg)
-    except (OSError,ValueError):pass
-    day=today();due=not valid or (fp!=cfg.get('autoBackupFingerprint') and (force or cfg.get('autoBackupDay')!=day))
-    if due:
+    if not valid or (fp!=cfg.get('autoBackupFingerprint') and (force or cfg.get('autoBackupDay')!=day)):
         try:
             backup_file=backup_file or backup()
             last=local_archive_dir()/('ContractsIP-'+datetime.now(MSK).strftime('%Y%m%d-%H%M%S-%f')+'-'+uid()[:8]+'.zip')
             write_full_archive(last,backup_file);size,md5=cloud_hash(last)
-            # Update the metadata before retiring old archives. The newest verified ZIP remains available.
-            cfg=update_meta(c,autoBackupArchive=str(last),autoBackupSize=size,autoBackupMD5=md5,autoBackupDay=day,autoBackupAt=cloud_time(),autoBackupFingerprint=fp,autoBackupRetry=False,cloudPending=None,cloudVerified=False,cloudRetentionWarning=prune_archives(last.parent,last),cloudStatus='Полный локальный архив создан и проверен')
+            warning=prune_archives(last.parent,last)
+            cfg=update_meta(c,autoBackupArchive=str(last),autoBackupSize=size,autoBackupMD5=md5,autoBackupDay=day,autoBackupAt=cloud_time(),autoBackupFingerprint=fp,autoBackupRetry=False,cloudRetentionWarning=warning,cloudStatus='Полный локальный архив создан и проверен')
         except Exception as e:return update_meta(c,autoBackupRetry=True,cloudStatus='ОШИБКА локального резервного копирования: '+str(e))
-    if not due and not cfg.get('autoBackupRetry') and not force:
-        # Pending direct uploads have their own independent retry worker.
-        if remote and (cfg.get('cloudPending') or cfg.get('cloudVerified')):return cfg
-        if not remote and (not raw or cfg.get('cloudPath') and Path(cfg['cloudPath']).is_file()):return cfg
-    size,md5=cloud_hash(last)
-    if remote and raw:return update_meta(c,autoBackupRetry=False,cloudStatus='Выберите одно место хранения: облако или папку',cloudPending=None,cloudVerified=False)
-    if remote:
-        if managed_match(remote) and not managed_ready(remote):return update_meta(c,autoBackupRetry=False,cloudStatus='ОШИБКА облака: подключите аккаунт на этом ПК; локальный ZIP сохранён',cloudPending=None,cloudVerified=False)
-        job=cfg.get('cloudPending')
-        if not isinstance(job,dict) or job.get('path')!=str(last) or job.get('remote')!=remote:job=dict(id=uid(),remote=remote,path=str(last),size=size,md5=md5)
-        return update_meta(c,autoBackupRetry=False,cloudPath=str(last),cloudSize=size,cloudChecksum=md5,cloudPending=job,cloudVerified=False,cloudStatus='Локальный ZIP сохранён; ожидается загрузка в облако',cloudCheckError='')
-    if raw:
+    elif cfg.get('autoBackupRetry') or not cfg.get('cloudStatus'):
+        cfg=update_meta(c,autoBackupRetry=False,cloudStatus='Полный локальный архив сохранён')
+    return cfg
+
+def full_local_list():
+    folder=BACKUPS/'full';out=[]
+    if not folder.is_dir():return out
+    for p in sorted(folder.iterdir(),key=lambda p:p.name,reverse=True):
+        if not ARCHIVE_NAME.fullmatch(p.name) or p.is_symlink() or not p.is_file():continue
         try:
-            out=copy_verified_archive(last,cloud_destination(raw));warning=prune_archives(out.parent,out)
-            return update_meta(c,autoBackupRetry=False,cloudAt=cloud_time(),cloudPath=str(out),cloudSize=size,cloudChecksum=md5,cloudPending=None,cloudVerified=False,cloudRetentionWarning=warning,cloudStatus='Копия сохранена и проверена в выбранной папке')
-        except Exception as e:return update_meta(c,autoBackupRetry=True,cloudStatus='ОШИБКА резервного копирования: '+str(e)+'; локальный ZIP сохранён',cloudPending=None,cloudVerified=False)
-    return update_meta(c,autoBackupRetry=False,cloudPending=None,cloudVerified=False,cloudStatus='Полный локальный архив сохранён; внешнее хранилище не подключено')
+            dt=datetime.strptime(p.name[12:27],'%Y%m%d-%H%M%S')
+            out.append(dict(name=p.name,created=dt.strftime('%d.%m.%Y %H:%M:%S'),size=p.stat().st_size))
+        except (ValueError,OSError):continue
+    return out
+
+def manual_export(c,b):
+    # One explicit request, one fresh archive; no persistent external destination or rotation.
+    raw=txt(b.get('destination'),4096,True);dest=Path(raw)
+    require(dest.is_absolute() and dest.is_dir(),'Выбранная папка недоступна')
+    dest=dest.resolve(strict=True)
+    require(all(not dest.is_relative_to(p.resolve()) for p in (ROOT,DOCS)), 'Выберите папку вне приложения и документов')
+    require(not any(dest.is_relative_to(p.resolve()) for p in (BACKUPS,)), 'Выберите внешнюю папку')
+    BACKUPS.mkdir(exist_ok=True)
+    name='ContractsIP-'+datetime.now(MSK).strftime('%Y-%m-%d_%H-%M-%S')+'-'+uid()[:8]+'.zip'
+    with tempfile.TemporaryDirectory(prefix='.manual-',dir=BACKUPS) as tmp:
+        src=Path(tmp)/name;write_full_archive(src,backup())
+        require(not (dest/name).exists(),'Архив с таким именем уже существует')
+        out=copy_verified_archive(src,dest)
+        require(stream_hash(out)==stream_hash(src),'Контрольная сумма внешней копии не совпадает')
+    at=cloud_time();update_meta(c,backupManualAt=at,backupManualPath=str(out))
+    return dict(path=str(out),created=at,**meta(c))
 
 def auto_backup_tick(force=False):
     with LOCK,connect() as c:
@@ -973,29 +990,7 @@ class Handler(BaseHTTPRequestHandler):
                 if getattr(self.server,'update_restart',False):return self.error('Выполняется обновление',503)
                 if (ROOT/RESTORE_MARKER).exists():return self.error('Восстановление не завершено; перезапустите приложение',503)
                 return self.js(geo_search(b) if path.endswith('/search') else geo_timezone(b))
-            if path in ('/api/cloud/connect','/api/cloud/list','/api/cloud/restore','/api/cloud/check'):
-                return self.error('macOS: облачное резервирование пока не подключено.',400)
-            if path in ('/api/cloud/auth-status',):
-                if getattr(self.server,'update_restart',False) or (ROOT/RESTORE_MARKER).exists():return self.error('Операция сейчас недоступна',503)
-                if path=='/api/cloud/connect':return self.js(start_cloud_auth(b.get('provider')))
-                if path=='/api/cloud/auth-status':return self.js(cloud_auth_status())
-                remote=cloud_remote(b.get('remote',''));require(managed_ready(remote),'Подключите аккаунт')
-                if path=='/api/cloud/list':return self.js(dict(archives=[dict(name=x['Name'],size=x['Size']) for x in cloud_list(remote)]))
-                require(b.get('confirmed') is True,'Подтвердите восстановление всех данных');name=b.get('name');require(isinstance(name,str) and ARCHIVE_NAME.fullmatch(name),'Недопустимое имя архива')
-                with LOCK,connect() as c:before=backup_fingerprint(c)
-                found=[x for x in cloud_list(remote) if x['Name']==name];require(len(found)==1,'Архив не найден')
-                with tempfile.TemporaryDirectory(prefix='contractsip-restore-') as tmp:
-                    dest=Path(tmp)/name;run_for(remote,['copyto',remote+'ContractsIP-SQLite-backups/'+name,str(dest)],CLOUD_STOP)
-                    require(dest.is_file() and dest.stat().st_size==found[0]['Size'],'Размер скачанного архива не совпадает')
-                    hashes=found[0].get('Hashes');remote_md5=hashes.get('MD5') if isinstance(hashes,dict) else ''
-                    if remote_md5:require(isinstance(remote_md5,str) and cloud_hash(dest)[1]==remote_md5.lower(),'Контрольная сумма скачанного архива не совпадает')
-                    verify_full_archive(dest)
-                    with LOCK:
-                        require(not getattr(self.server,'update_restart',False),'Выполняется обновление')
-                        with connect() as c:require(backup_fingerprint(c)==before,'Данные изменились при загрузке. Повторите восстановление.')
-                        result=full_restore(dict(confirmed=True,path=str(dest),keepLaunch=True))
-                        with connect() as c:update_meta(c,cloudFolder='',cloudRemote=remote,cloudStatus='Восстановлено из облака; новая копия будет создана после проверки данных',cloudVerified=False,cloudPending=None)
-                    return self.js(result)
+            if path.startswith('/api/cloud/') and path!='/api/cloud/status':return self.error('Прямое облачное подключение отключено. Используйте ручное сохранение ZIP.',400)
             with LOCK:
                 if getattr(self.server,'update_restart',False):return self.error('Выполняется обновление',503)
                 if (ROOT/RESTORE_MARKER).exists():return self.error('Восстановление не завершено; перезапустите приложение',503)
@@ -1036,6 +1031,7 @@ class Handler(BaseHTTPRequestHandler):
                 with connect() as c:
                     # Read-only auxiliary and backup operations must not hold a write transaction while copying DB.
                     if path=='/api/transfer-package':result=a.transfer_package(c,b)
+                    elif path=='/api/manual-backup':result=manual_export(c,b)
                     elif path=='/api/backup':
                         safe_sync_copy(c,force=True);result=meta(c,check_folder=True)
                     elif path=='/api/sync':
@@ -1046,7 +1042,7 @@ class Handler(BaseHTTPRequestHandler):
                     elif path=='/api/backups':result=dict(backups=backup_list())
                     elif path=='/api/export-executed':return self.send(export_executed(c,b),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',filename='executed-contracts.xlsx')
                     elif path=='/api/open-folder':
-                        require(b.get('kind') in ('backup','database','package'),'Неизвестная папка');BACKUPS.mkdir(exist_ok=True);open_dir({'backup':BACKUPS,'database':ROOT,'package':ROOT.parent}[b['kind']]);result=dict(ok=True)
+                        require(b.get('kind') in ('backup','full-backup','database','package'),'Неизвестная папка');BACKUPS.mkdir(exist_ok=True);open_dir({'backup':BACKUPS,'full-backup':local_archive_dir(),'database':ROOT,'package':ROOT.parent}[b['kind']]);result=dict(ok=True)
                     elif path=='/api/choose-folder':
                         result=dict(folder=mac_choose('folder'))
                     else:
@@ -1076,17 +1072,9 @@ class Handler(BaseHTTPRequestHandler):
                                 seen[session]=seq;update_meta(c,uiState=value,uiSequence=dict(list(seen.items())[-32:]))
                             result=dict(ok=True)
                         elif path=='/api/settings':
-                            owner=txt(b.get('owner'),160);cloud=txt(b.get('cloudFolder'),2000);remote=txt(b.get('cloudRemote'),2000);cloud_remote(remote);require(not cloud or Path(cloud).is_absolute(),'Укажите полный путь к папке резервных копий')
-                            require(not remote,'macOS: облачное резервирование пока не подключено');require(not (cloud and remote),'Выберите одно место хранения');old=snapshot(c,'settings',{})
-                            require(not remote or managed_ready(remote) or remote==old.get('cloudRemote'),'Подключите аккаунт через настройки')
-                            put(c,'owner',owner)
-                            changed_destination=(cloud,remote)!=(old.get('cloudFolder',''),old.get('cloudRemote',''))
-                            reset=dict(cloudAt='',cloudPath='',cloudVerified=False,cloudPending=None,cloudVerifyAt='',cloudLastVerifiedAt='',cloudLastVerifiedPath='',cloudServerPath='',cloudChecksum='',cloudSize=0,cloudCheckError='',cloudRetentionWarning='',autoBackupRetry=True,autoBackupLocalPath='',autoBackupLocalFingerprint='',autoBackupLocalHash='') if changed_destination else {}
-                            update_meta(c,cloudFolder=cloud,cloudRemote=remote,cloudStatus='Настройки сохранены' if changed_destination else old.get('cloudStatus','Облачная папка не настроена'),**reset)
-                            # Finish SQLite write before taking a snapshot on a separate connection.
-                            c.commit()
-                            safe_sync_copy(c,force=changed_destination)
-                            result=dict(owner=owner,cloudFolder=cloud,cloudRemote=remote,**meta(c,check_folder=True))
+                            owner=txt(b.get('owner'),160);require(not b.get('cloudFolder') and not b.get('cloudRemote'),'Внешнее копирование выполняется только вручную')
+                            put(c,'owner',owner);c.commit();safe_sync_copy(c,force=False)
+                            result=dict(owner=owner,cloudFolder='',cloudRemote='',**meta(c,check_folder=True))
                         else:return self.error('Неизвестный маршрут',404)
                 if path in ('/api/sync','/api/backup','/api/cloud/check','/api/settings') and hasattr(self.server,'cloud_wake'):self.server.cloud_wake.set()
                 if path in ('/api/sync','/api/backup','/api/settings') and hasattr(self.server,'auto_wake'):self.server.auto_wake.set()
@@ -1204,7 +1192,7 @@ def main():
             print(f'ContractsIP SQLite | {BUILD} | 28 original UI files verified | {count} contracts',flush=True)
             print('OPEN: '+url,flush=True);print('BROWSER CHECK: '+url+'__check',flush=True)
             logging.info('Startup verified %s; records=%s',BUILD,count)
-            cloud_stop=threading.Event();server.cloud_wake=threading.Event();cloud_thread=threading.Thread(target=cloud_worker,args=(cloud_stop,server.cloud_wake),name='cloud-verify',daemon=True);cloud_thread.start()
+            server.cloud_wake=threading.Event() # no cloud worker in local/manual mode
             auto_stop=threading.Event();server.auto_wake=threading.Event();auto_thread=threading.Thread(target=auto_backup_worker,args=(auto_stop,server.cloud_wake,server.auto_wake),name='automatic-backup',daemon=True);auto_thread.start()
             if '--no-browser' not in sys.argv:webbrowser.open(url)
             while thread.is_alive() and not stop.wait(.25):

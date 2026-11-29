@@ -2108,20 +2108,20 @@ function backupFooterModel(s,busy=false){
  const folderOK=Boolean(s.cloudFolder&&s.cloudPath&&s.cloudAt&&!folderError);
  const localOK=Boolean(s.localArchiveAt||s.backupAt&&s.backupPath);
  const warning=[s.backupWarning,s.cloudRetentionWarning].filter(Boolean).join(' · ');
- const localDetail=[busy?'Создаётся резервная копия':folderError?status:s.cloudFolder?(folderOK?'Архив в выбранной папке создан и проверен':'Архив в выбранной папке пока не создан'):(s.localArchiveAt?'Полный локальный ZIP создан':localOK?'Локальная копия SQLite создана':'Резервной копии пока нет'),s.cloudFolder?s.cloudAt:s.backupAt,s.cloudFolder?s.cloudPath:s.backupPath,warning,'Нажмите для создания копии'].filter(Boolean).join(' · ');
+ const localDetail=[busy?'Создаётся резервная копия':folderError?status:s.cloudFolder?(folderOK?'Архив в выбранной папке создан и проверен':'Архив в выбранной папке пока не создан'):(s.localArchiveAt?'Полный локальный ZIP создан':localOK?'Локальная копия SQLite создана':'Резервной копии пока нет'),s.localArchiveAt||s.backupAt,s.cloudFolder?s.cloudPath:s.backupPath,warning,'Нажмите для ручного сохранения ZIP'].filter(Boolean).join(' · ');
  const remoteDetail=[remoteError?status:s.cloudVerified?'Подтверждена на сервере':s.cloudPending?'Ожидает загрузки или проверки':!s.cloudRemote?'Загрузка облачным клиентом не проверяется приложением':'Не подтверждена',s.cloudVerifyAt,s.cloudServerPath,'Нажмите для настроек'].filter(Boolean).join(' · ');
  return {local:busy?'pending':folderError||s.backupWarning?'error':s.cloudRetentionWarning?'waiting':(s.cloudFolder?folderOK:localOK)?'ok':s.cloudFolder?'waiting':'unknown',localDetail,remote:remoteError?'error':s.cloudVerified?'ok':s.cloudPending?'pending':'unknown',remoteDetail};
 }
 function updateCloudStatus(){
  const status=state.cloudStatus||'';
- el('backupStatus').textContent=state.backupAt ? `Копия от ${state.backupAt}` : 'Резервной копии пока нет';
+ el('backupStatus').textContent=state.localArchiveAt ? `Копия от ${state.localArchiveAt}` : 'Резервной копии пока нет';
  const indicator=el('db-indicator'),label=el('db-status'),detail=el('cloud-status');
  const problem=/КОНФЛИКТ|ОШИБКА|недоступен/i.test(status);
  const model=backupFooterModel(state,el('saveApp').disabled);
  setBackupSensor('saveApp','Резервная копия',model.local,model.localDetail);
- el('uploadSensor').hidden=!state.cloudRemote;
+ el('uploadSensor').hidden=true;
  setBackupSensor('uploadSensor','Загрузка',model.remote,model.remoteDetail);
- label.textContent=problem?'Ошибка синхронизации':'Локальная база доступна';detail.textContent=status;detail.title=status;
+ label.textContent=problem?'Ошибка резервирования':'Локальная база доступна';detail.textContent=status;detail.title=status;
  indicator.classList.add('online');indicator.classList.remove('offline');indicator.closest('.health').classList.toggle('sync-error',problem);
 }
 function showBackupConnectionError(error){
@@ -2130,29 +2130,16 @@ function showBackupConnectionError(error){
 
 function cloudHasProblem(){return /КОНФЛИКТ|ОШИБКА|недоступен/i.test(state.cloudStatus||'');}
 
-let chosenRemote='',backupSettingsInitialized=false,appliedAuthRemote='';
-function providerOf(remote){const m=/^cip_(google|yandex)_[0-9a-f]{32}:$/.exec(remote||'');return m?m[1]:'local';}
-function renderBackupProvider(){
- const mode=el('backupProvider').value,local=mode==='local';
- el('backupFolderFields').hidden=!local;el('backupDirectFields').hidden=local;
- el('settingsLegacyRemote').hidden=!state.cloudRemote||providerOf(state.cloudRemote)!=='local';
- const auth=state.cloudAuth||{};
- if(auth.status==='ready'&&auth.provider===mode&&auth.remote!==appliedAuthRemote){chosenRemote=auth.remote;appliedAuthRemote=auth.remote;el('restoreCloudArchive').replaceChildren(new Option('Выберите архив',''));}
- const ready=!local&&providerOf(chosenRemote)===mode&&(chosenRemote!==state.cloudRemote||state.cloudConnected);
- el('cloudAccountStatus').textContent=auth.provider===mode&&auth.status==='running'?auth.message:ready?'Авторизация сохранена':auth.provider===mode&&auth.status==='error'?auth.message:'Аккаунт не подключён';
- el('connectCloud').disabled=auth.status==='running';el('listCloudArchives').disabled=!ready;el('restoreCloudNow').disabled=!ready;
-}
 function renderBackupDetails(){
  el('settingsBackupAt').textContent=state.backupAt||'Пока нет';
  el('settingsBackupPath').textContent=state.backupPath||'—';
- el('settingsCloudAt').textContent=state.cloudAt||'Записи не было';
  el('settingsLocalArchiveAt').textContent=state.localArchiveAt||'Пока нет';
- const availability=state.cloudFolderAvailability;
- const label=el('settingsFolderAvailability');
- label.textContent=({available:'Папка доступна',unavailable:'Папка недоступна — проверьте подключение диска',not_configured:'Папка не выбрана'})[availability]||'Проверяется…';
- el('settingsLegacyRemote').hidden=!state.cloudRemote||providerOf(state.cloudRemote)!=='local';
+ el('settingsManualAt').textContent=state.manualBackupAt||'Пока нет';
+ el('settingsManualPath').textContent=state.manualBackupPath||'';
+ const list=el('localArchiveList');list.replaceChildren();
+ for(const x of state.localArchives||[]){const line=document.createElement('div');line.textContent=x.created+' МСК · '+(x.size/1e6).toFixed(1)+' МБ';list.append(line);}
+ if(!list.childNodes.length)list.textContent='Полных локальных архивов пока нет';
  el('settingsBackupWarning').textContent=[state.backupWarning,state.cloudRetentionWarning].filter(Boolean).join(' · ');
- if(backupSettingsInitialized)renderBackupProvider();
 }
 function renderLaunchSettings(){
  const cfg=state.launch||{};el('launchBrowser').value=cfg.browser||'system';el('launchBrowserPath').value=cfg.browserPath||'';el('launchBrowserPathField').hidden=el('launchBrowser').value==='system';
@@ -2164,11 +2151,6 @@ function renderSettings(){
  renderBackupDetails();
 
  el('settingOwner').value=state.owner;
-
- el('settingCloud').value=state.cloudFolder;
- el('backupProvider').value=providerOf(state.cloudRemote);chosenRemote=state.cloudRemote||'';backupSettingsInitialized=true;renderBackupProvider();
-
- el('settingsLegacyRemote').hidden=!state.cloudRemote||providerOf(state.cloudRemote)!=='local';
 
  el('sourcePath').textContent=state.dbPath||'contracts.sqlite3';
 
@@ -2187,7 +2169,7 @@ async function api(url,body=null){const init={cache:'no-store'};if(body!==null){
  let data;try{data=await response.json();}catch{throw new Error('Ошибка ответа программы.');}
 
  if(!response.ok || data.error)throw new Error(data.error||`Ошибка сервера: ${response.status}`);
- for(const k of ['backupAt','backupPath','backupWarning','cloudStatus','cloudAt','cloudPath','cloudVerified','cloudVerifyAt','cloudLastVerifiedAt','cloudLastVerifiedPath','cloudServerPath','cloudChecksum','cloudSize','cloudPending','cloudCheckError','cloudRetentionWarning','cloudFolderAvailability','localArchiveAt','cloudConnected','cloudAuth'])if(Object.hasOwn(data,k))state[k]=data[k];
+ for(const k of ['backupAt','backupPath','backupWarning','cloudStatus','cloudAt','cloudPath','cloudVerified','cloudVerifyAt','cloudLastVerifiedAt','cloudLastVerifiedPath','cloudServerPath','cloudChecksum','cloudSize','cloudPending','cloudCheckError','cloudRetentionWarning','cloudFolderAvailability','localArchiveAt','cloudConnected','cloudAuth','localArchives','manualBackupAt','manualBackupPath'])if(Object.hasOwn(data,k))state[k]=data[k];
  if(Object.hasOwn(data,'backupPath'))renderBackupDetails();
  return data;
 
@@ -2582,41 +2564,20 @@ async function init(){
 
  initProfile(toast);
 
- el('uploadSensor').addEventListener('click',()=>{switchView('settings');el('settingCloud').scrollIntoView({block:'nearest'});});
+ async function saveManualBackup(button){
+  if(DEMO)return toast('Демо: сохранение недоступно',true);
+  if(button.disabled||hasUnsavedForm())return toast('Сначала сохраните изменения карточки',true);
+  button.disabled=true;button.setAttribute('aria-busy','true');
+  try{const selected=await api('/api/choose-folder',{});if(!selected.folder)return;
+   const r=await api('/api/manual-backup',{destination:selected.folder});
+   renderBackupDetails();updateCloudStatus();toast('Резервная копия сохранена: '+r.created+' МСК');
+  }catch(e){toast('Резервная копия не сохранена: '+e.message,true);}
+  finally{button.disabled=false;button.removeAttribute('aria-busy');updateCloudStatus();}
+ }
+ el('saveApp').addEventListener('click',()=>saveManualBackup(el('saveApp')));
+ el('manualBackupNow').addEventListener('click',()=>saveManualBackup(el('manualBackupNow')));
+ el('openFullBackupFolder').addEventListener('click',()=>openLocalFolder('full-backup'));
 
- el('saveApp').addEventListener('click',async()=>{
-
-  const btn=el('saveApp');
-
-  if(state.waiting || btn.disabled)return;
-
-  if(DEMO){toast('Демонстрация: запись в рабочую базу не выполняется');return;}
-
-  btn.disabled=true;btn.setAttribute('aria-busy','true');setBackupSensor('saveApp','Резервная копия','pending','Создаётся резервная копия');
-
-  try{
-
-   // Records are committed at every edit. This explicitly creates and verifies a recovery snapshot.
-
-   const result=await api('/api/backup',{});
-
-   state.backupAt=result.backupAt||state.backupAt;
-
-   state.cloudStatus=result.cloudStatus||state.cloudStatus;
-
-   state.backupWarning=result.backupWarning||'';
-
-   updateCloudStatus();
-
-   if(state.view==='settings')renderSettings();
-
-   toast(cloudHasProblem()?'Локальная копия создана; ошибка дополнительной копии':'Резервная копия создана и проверена.',cloudHasProblem());
-
-  }catch(e){state.backupWarning='Не удалось создать резервную копию: '+e.message;toast(state.backupWarning,true);}
-
-  finally{btn.disabled=false;btn.removeAttribute('aria-busy');updateCloudStatus();}
-
- });
 
  el('trashClear').addEventListener('click',async()=>{
 
@@ -2902,8 +2863,6 @@ async function init(){
  });
 
 
- el('chooseCloudFolder').addEventListener('click',async()=>{if(DEMO){toast('Демо: выбор папки доступен только в рабочем режиме');return;}try{const r=await api('/api/choose-folder',{});if(r.folder){el('settingCloud').value=r.folder;toast('Папка выбрана. Нажмите «Сохранить настройки»');}}catch(e){toast(e.message,true);}});
-
  el('settingsBackupNow').addEventListener('click',async()=>{if(DEMO){toast('Демо: резервные копии доступны только в рабочем режиме');return;}try{const r=await api('/api/backup',{});state.backupAt=r.backupAt;state.backupWarning=r.backupWarning;state.cloudStatus=r.cloudStatus;updateCloudStatus();el('settingsCloudStatus').textContent=state.cloudStatus;el('settingsBackupAt').textContent=state.backupAt||'Пока нет';el('settingsBackupWarning').textContent=[state.backupWarning,state.cloudRetentionWarning].filter(Boolean).join(' · ');await loadBackupChoices();toast(cloudHasProblem()?'Локальная копия создана; '+state.cloudStatus:'Резервная копия создана и проверена',cloudHasProblem());}catch(e){toast(e.message,true);}});
 
  el('restoreBackupButton').addEventListener('click',async()=>{if(DEMO){toast('Демо: восстановление копий недоступно');return;}const select=el('restoreBackup'),opt=select.selectedOptions[0];if(!opt||!opt.value){toast('Выберите резервную копию',true);return;}if(!window.confirm('Восстановить контракты и склад из копии «'+opt.textContent+'»? Текущая база будет сохранена в отдельную резервную копию. Данные после даты копии исчезнут из рабочей базы.'))return;try{await api('/api/restore-backup',{name:opt.value,hash:opt.dataset.hash});window.alert('Копия восстановлена. Страница будет обновлена.');window.location.reload();}catch(e){toast(e.message,true);}});
@@ -2922,37 +2881,9 @@ async function init(){
  el('restoreBackup').addEventListener('focus',loadBackupChoices);
 
 
- el('backupProvider').addEventListener('change',()=>{chosenRemote=providerOf(state.cloudRemote)===el('backupProvider').value?state.cloudRemote:'';el('restoreCloudArchive').replaceChildren(new Option('Выберите архив',''));renderBackupProvider();});
- el('connectCloud').addEventListener('click',async()=>{
-  if(DEMO)return toast('Демо: авторизация недоступна',true);
-  if(!window.confirm('Подключить выбранный облачный аккаунт? В браузере будет запрошено разрешение доступа к файлам. Программа работает только с папкой резервных копий.'))return;
-  try{state.cloudAuth=await api('/api/cloud/connect',{provider:el('backupProvider').value});renderBackupProvider();}catch(e){toast(e.message,true);}
- });
- el('listCloudArchives').addEventListener('click',async()=>{
-  if(DEMO)return;const button=el('listCloudArchives');button.disabled=true;
-  try{const r=await api('/api/cloud/list',{remote:chosenRemote});const select=el('restoreCloudArchive');select.replaceChildren(new Option('Выберите архив',''));for(const x of r.archives)select.append(new Option(x.name+' — '+(x.size/1e6).toFixed(1)+' МБ',x.name));if(!r.archives.length)toast('В облаке нет резервных архивов');}catch(e){toast(e.message,true);}finally{renderBackupProvider();}
- });
- el('restoreCloudNow').addEventListener('click',async()=>{
-  if(DEMO)return;const name=el('restoreCloudArchive').value;if(!name)return toast('Выберите архив',true);
-  if(!window.confirm('Восстановить ВСЕ данные из '+name+'? Текущие данные и документы будут заменены. Перед заменой будет создан отдельный страховочный ZIP. Не редактируйте карточки во время загрузки.'))return;
-  const button=el('restoreCloudNow');button.disabled=true;
-  try{const r=await api('/api/cloud/restore',{remote:chosenRemote,name,confirmed:true});window.alert('Восстановлено контрактов: '+r.records+'. Перезапустите программу.');location.reload();}catch(e){toast(e.message,true);}finally{renderBackupProvider();}
- });
- function backupSettingsValues(){
-  const mode=el('backupProvider').value,owner=el('settingOwner').value.trim();
-  const cloudFolder=mode==='local'?el('settingCloud').value.trim():'';
-  const cloudRemote=mode==='local'?'':chosenRemote;
-  if(mode!=='local'&&(providerOf(cloudRemote)!==mode||cloudRemote===state.cloudRemote&&!state.cloudConnected))throw new Error('Сначала подключите облачный аккаунт');
-  return {owner,cloudFolder,cloudRemote};
+ async function saveBackupSettings(){
+  const owner=el('settingOwner').value.trim();const r=await api('/api/settings',{owner});Object.assign(state,{owner:r.owner,cloudFolder:'',cloudRemote:'',cloudStatus:r.cloudStatus});updateHeader();renderSettings();toast('Настройки сохранены');
  }
- async function saveBackupSettings(force){
-  const values=backupSettingsValues(),changed=Object.keys(values).some(k=>values[k]!==state[k]);
-  if(changed){if((values.cloudRemote!==state.cloudRemote||values.cloudFolder!==state.cloudFolder)&&!window.confirm('Изменить место хранения? После создания и проверки новой копии в выбранном хранилище останутся три последних архива приложения. Старые архивы приложения будут удалены без корзины.'))return;
-   const r=await api('/api/settings',values);Object.assign(state,{owner:r.owner,cloudFolder:r.cloudFolder,cloudRemote:r.cloudRemote,cloudStatus:r.cloudStatus});updateHeader();renderSettings();}
-  if(force){await api('/api/sync',{});renderSettings();}
-  toast(state.cloudStatus||'Настройки сохранены',cloudHasProblem());
- }
- el('syncNow').addEventListener('click',async()=>{if(DEMO)return;try{await saveBackupSettings(true);}catch(e){toast(e.message,true);}});
  let cloudPolling=false;
  if(!DEMO)setInterval(async()=>{if(cloudPolling||!state.nonce)return;cloudPolling=true;try{await api('/api/cloud/status',{});el('settingsCloudStatus').textContent=state.cloudStatus;updateCloudStatus();}catch(e){showBackupConnectionError(e);}finally{cloudPolling=false;}},5000);
  el('settingsForm').addEventListener('submit',async ev=>{ev.preventDefault();if(DEMO)return;try{await saveBackupSettings(false);}catch(e){toast(e.message,true);}});

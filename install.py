@@ -13,7 +13,7 @@ def setup_in_stage(archive,stage):
     m=s.verify_full_archive(archive,extracted)
     # Format 2 is the common Windows backup format. Do not import from a newer, untested build.
     build=str(m.get('build','')); version=build.rsplit('-',1)[-1]
-    s.require(version.isdigit() and 27<=int(version)<=33,'Поддерживаются полные ZIP сборок 027–033')
+    s.require(version.isdigit() and 27<=int(version)<=34,'Поддерживаются полные ZIP сборок 027–034')
     expected={'personal/app/'+n for n in s.PERSONAL_ASSETS}|{'personal/local-act.html','personal/launch-settings.json'}
     s.require(expected=={n for n in m['files'] if n.startswith('personal/')},'Архив не содержит всех персональных шаблонов')
     db=extracted/'contracts.sqlite3'
