@@ -1,0 +1,5 @@
+ContractsIP SQLite
+Build: 033
+Date: 2026-11-29
+Server: sqlite-original-ui-20261129-build-033
+URL: localhost, port 8877-8886 (automatic selection via EXE)

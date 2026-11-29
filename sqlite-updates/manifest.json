@@ -1,15 +1,13 @@
 {
   "format": 1,
-  "version": 32,
-  "minVersion": 29,
-  "notes": "Сборка 032: ежедневные резервные копии при изменениях, по три копии, прямое подключение Google Drive и Яндекс Диска, восстановление из облака.",
+  "version": 33,
+  "minVersion": 32,
+  "notes": "Сборка 033: диагностика и резервные способы чтения Google Drive и Яндекс Диска, сохранение проверки целостности архива.",
   "files": {
-    "server.py": "daaab29d1d30286edd839a3cd5e39fbe40aa9ca9c5b57da1e5b8d105798bce47",
-    "original-ui-sha256.json": "99793102851e2e324ad6851e5a7e6b7bce9bc3e9bdee0d9b14df6e1babc0f433",
-    "version.json": "7f4c29e9a2327c71912e5094a3e326fc634810ff97b07b59fc982c6549e393dd",
-    "BUILD.txt": "4dd01f0e25d702ad508c5adcd81ed12bfd4635580380c97c808567b446ec9a41",
-    "browser-check.html": "2dd9d81ccf1930e9dc2a824f48c9c64fdf97ddf5364479e17105f0644a074a93",
-    "app/app.mjs": "13d8b64eb4b0248d1af77eef119b2217e7fb7b53fbd493174de315d97c3d0b27",
-    "app/index.html": "ad11a13cd8912d2f571b8a5f43daf6a892ca5b4d53669a29b33425ae1d00b954"
+    "server.py": "f68dbae701fc72fb4a6b9133ce5dec52960077af254e59aafeddd42572bfb937",
+    "version.json": "9e80362c85748c9e98ab5ad7a049824aec1a224252654e3000f1d1b5a6d4efea",
+    "BUILD.txt": "aead71c634b139ae93980b41bee0cb8cdd82a9089ab62bf5e8c3741ff49bcb8b",
+    "browser-check.html": "a64789f1382a375f13ab8c8d2e815cb58023d6b3ef08b10cd4029f6061f52d3d",
+    "original-ui-sha256.json": "99793102851e2e324ad6851e5a7e6b7bce9bc3e9bdee0d9b14df6e1babc0f433"
   }
 }
