@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сопроводительное письмо · Контракты ИП</title>
+<link rel="icon" href="/app/favicon.ico">
+<link rel="stylesheet" href="/app/cover-letter.css?v=1.0.0">
+<script data-contracts-presence="017">
+(()=>{
+  if(window.top!==window || !/^https?:$/.test(location.protocol))return;
+  const tab=crypto.randomUUID();let key='',seq=0,active=true,timer=0,pending=false;
+  function send(open){
+    if(!key)return;
+    const body=JSON.stringify({key,tab,seq:++seq,open});
+    if(!open && navigator.sendBeacon && navigator.sendBeacon('/api/browser-presence',new Blob([body],{type:'application/json'})))return;
+    fetch('/api/browser-presence',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true,cache:'no-store'}).catch(()=>{});
+  }
+  async function pulse(){
+    if(!active || pending)return;
+    if(!key){pending=true;try{const r=await fetch('/api/browser-session',{headers:{'X-Contracts-Launch':'1'},cache:'no-store'});if(r.ok)key=(await r.json()).key;}catch(_){}finally{pending=false;}}
+    if(key)send(active);
+  }
+  function start(){active=true;clearInterval(timer);pulse();timer=setInterval(pulse,5000);}
+  addEventListener('pagehide',()=>{active=false;clearInterval(timer);send(false);});
+  addEventListener('pageshow',e=>{if(e.persisted || !active)start();});
+  document.addEventListener('visibilitychange',()=>{if(active)pulse();});
+  start();
+})();
+</script>
+<style>@media print{body{display:none!important}} #showStamp,#showSignature,#signatureFile,#pdf,#print{pointer-events:none;opacity:.5}</style></head>
+<body>
+<header class="appbar">
+ <div class="brandline"><img src="/app/cover-logo.png" alt="" width="62"><div><strong>Сопроводительное письмо</strong><small id="contractShort">Загрузка контракта…</small></div></div>
+ <div class="bar-actions">
+  <button type="button" id="back" class="secondary">Назад к контрактам</button>
+  <button type="button" id="save" class="secondary">Сохранить черновик</button>
+  <button type="button" id="print" class="secondary">Печать</button>
+  <button type="button" id="pdf" class="primary">PDF в папку контракта</button>
+ </div>
+</header>
+<div id="errorBanner" class="error-banner" role="alert" hidden></div>
+<main id="workspace" class="workspace" hidden>
+ <aside class="editor">
+  <section class="panel" aria-labelledby="boundTitle">
+   <div class="eyebrow">Привязка к карточке</div>
+   <h2 id="boundTitle">Контракт</h2>
+   <p id="boundStatus" class="hint"></p>
+   <div class="status-line"><span class="dot"></span><span id="saveStatus" aria-live="polite">Загрузка…</span></div>
+   <button id="refresh" class="secondary full" type="button">Обновить реквизиты и товары из карточки</button>
+   <p class="hint">Реквизиты заказчика, номер, дата и товарные позиции подставляются автоматически. Изменения этого письма не меняют контракт.</p>
+  </section>
+  <section class="panel">
+   <h2>Данные письма</h2>
+   <label>Заказчик<textarea id="recipient" rows="2" maxlength="5000"></textarea></label>
+   <div class="form-grid"><label>Тип документа<input id="document_type" maxlength="80"></label><label>Номер контракта<input id="contract_number" maxlength="100" autocomplete="off"></label></div>
+   <label>Дата контракта<input id="contract_date" placeholder="ДД.ММ.ГГГГ" maxlength="10" inputmode="numeric"></label>
+   <label>Тема<input id="subject" maxlength="300"></label>
+   <label>Текст перед таблицей<textarea id="intro" rows="2" maxlength="5000"></textarea></label>
+  </section>
+  <section class="panel">
+   <div class="flex-head"><h2>Товарные позиции</h2><button id="addGood" type="button" class="mini">+ Товар</button></div>
+   <div id="goodsEditor" class="goods-editor"></div>
+   <p class="hint">Количество берётся из карточки. В письме его можно скорректировать без изменения складских остатков.</p>
+  </section>
+  <section class="panel">
+   <div class="flex-head"><h2>Гарантии</h2><button id="addGuarantee" type="button" class="mini">+ Пункт</button></div>
+   <div id="guaranteesEditor"></div>
+   <label>Прилагаемые документы<textarea id="attachments" rows="3" maxlength="5000" placeholder="Например: сертификаты, спецификация, документы на товар"></textarea></label>
+  </section>
+  <details class="panel extra">
+   <summary>Реквизиты поставщика и оформление</summary>
+   <div class="fields-inside">
+    <label>ФИО поставщика<textarea id="supplier_name" rows="2"></textarea></label>
+    <label>ИНН и ОГРНИП<textarea id="supplier_ids" rows="2"></textarea></label>
+    <label>Адрес<textarea id="legal_address" rows="3"></textarea></label>
+    <label>Контакты<textarea id="contacts" rows="2"></textarea></label>
+    <label>Банковские реквизиты<textarea id="bank_details" rows="3"></textarea></label>
+    <label>Подписант<textarea id="signer" rows="2"></textarea></label>
+    <label>Размер текста<select id="fontSize"><option value="12">Компактный</option><option value="13">Стандартный</option><option value="14">Крупный</option></select></label>
+    <label class="check"><input type="checkbox" id="showStamp"> Добавить печать ИП диаметром 45 мм</label>
+    <label class="check"><input type="checkbox" id="showSignature"> Добавить сохранённую подпись (если загружена)</label>
+    <label>Загрузить собственную подпись PNG (до 96 КБ)<input id="signatureFile" type="file" accept="image/png"></label>
+    <p id="signatureStatus" class="hint"></p>
+    <p class="hint">Черновик второй организации. Подпись, печать и выпуск документов отключены до настройки.</p>
+   </div>
+  </details>
+  <section class="panel">
+   <h2>Документы</h2>
+   <button type="button" class="secondary full" id="openFolder">Открыть папку контракта</button>
+   <p class="hint">Черновик хранится в служебной папке приложения, готовый PDF — в папке контракта. При повторной генерации PDF предыдущая версия сохраняется.</p>
+  </section>
+ </aside>
+ <section class="document">
+  <div class="preview-meta"><span>A4 · предпросмотр</span><span id="previewInfo">—</span></div>
+  <article id="sheet" class="sheet">
+   <div class="letter-head">
+    <img src="/app/cover-logo.png" class="logo" alt="Логотип поставщика">
+    <div class="supplier">
+     <small>Индивидуальный предприниматель</small>
+     <strong data-print="supplier_name"></strong>
+     <div data-print="supplier_ids"></div>
+     <div data-print="legal_address"></div>
+     <div data-print="contacts"></div>
+     <div data-print="bank_details"></div>
+    </div>
+   </div>
+   <h1>СОПРОВОДИТЕЛЬНОЕ<br>ПИСЬМО</h1>
+   <div class="caption">ЗАКАЗЧИК</div><div class="doc-field" data-print="recipient"></div>
+   <div class="subject doc-field" data-print="subject"></div>
+   <div class="contract-fields">
+    <div><span class="caption">ТИП ДОКУМЕНТА</span><div class="doc-field" data-print="document_type"></div></div>
+    <div><span class="caption">НОМЕР</span><div class="doc-field" data-print="contract_number"></div></div>
+    <div><span class="caption">ДАТА ДОКУМЕНТА</span><div class="doc-field" data-print="contract_date"></div></div>
+   </div>
+   <p class="intro doc-field" data-print="intro"></p>
+   <h2>Поставляемые товары</h2>
+   <table class="goods-table"><thead><tr><th>№</th><th>Наименование и модель</th><th>Ед. изм.</th><th>Кол-во</th></tr></thead><tbody id="goodsPreview"></tbody></table>
+   <section id="guaranteesSection"><h2>Дополнительно удостоверяем и гарантируем</h2><ul id="guaranteesPreview"></ul></section>
+   <section id="attachmentsSection" hidden><h2>Прилагаемые документы</h2><div class="doc-field" data-print="attachments"></div></section>
+   <div class="signer-row"><div><span class="caption">ПОСТАВЩИК</span><div class="doc-field" data-print="signer"></div></div><div id="marks" class="marks"><img id="printSignature" hidden alt="Подпись"><img id="printStamp" alt="Печать" hidden></div></div>
+  </article>
+ </section>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script type="module" src="/app/cover-letter-org2.mjs"></script>
+</body>
+</html>

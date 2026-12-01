@@ -1,15 +1,13 @@
 {
   "format": 1,
-  "version": 34,
-  "minVersion": 33,
-  "notes": "Сборка 034: три автоматических локальных ZIP; ручное сохранение с выбором папки без внешней ротации; дата и время архива.",
+  "version": 35,
+  "minVersion": 34,
+  "notes": "Технический переход к R7",
   "files": {
-    "server.py": "5cafcd32160074977fe1ffc63a35a739fddc9c56a2bf9ac94458fc6326a26ab6",
-    "version.json": "cf0adfbd9900b1eb81a03e93bdae5e6fd8e2a7604d55dd0391688bd5fa4b008b",
-    "BUILD.txt": "5a6402892c69dca0aa1b374618288cb5c0461dc71da3d543fc99b21723a10cad",
-    "browser-check.html": "869bd03e682b2dc39549ac17c5177be7f9d70ed38bb5e060ed26c70e8e3eb26b",
-    "original-ui-sha256.json": "21c44086da6cb5735c67ab413ee586b159ef1a02824a70cf9f1684c02cfff543",
-    "app/app.mjs": "74d410a5ae5920271c4a7ac096ba89435bf92b3b32e93ae33df090b72f32485f",
-    "app/index.html": "b82c09c478f9118a2c4b6e3952a7500602aec9da879eda5aba15ded6e40ff1ba"
+    "server.py": "d7e6b40e59d0402a2f4b3f23e9c959c3f1eb8a654e79a1fbb5c8bcfae89d9781",
+    "version.json": "396ad4b922e49ad5b2bb8ad270eba51dd0675f43b60a1dc01f51fd52574c3782",
+    "BUILD.txt": "39f4bf0d4e7ad39c99cadd459992ace7045c824de8778a650b51d8e50328161d",
+    "browser-check.html": "2b941644c6ff3110bf90d5e29e313fa0727072b0aa5c3af30adeb3b58b9ac1fe",
+    "original-ui-sha256.json": "a1249fa6ef81296126c655a433e3930dea28de37959de70e02f6c9301ef0f90e"
   }
 }

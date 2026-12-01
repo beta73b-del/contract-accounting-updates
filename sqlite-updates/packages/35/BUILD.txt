@@ -1,0 +1,1 @@
+035 — technical bridge for safe SQLite migration; no business data changes.
