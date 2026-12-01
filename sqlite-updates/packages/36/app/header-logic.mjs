@@ -7,6 +7,13 @@ export function validContractDate(value) {
   const ms = Date.parse(value+'T00:00:00Z');
   return Number.isFinite(ms) && new Date(ms).toISOString().slice(0,10) === value;
 }
+// Date used by the registry; do not navigate outside the supported accounting periods.
+export function savedRegistryPeriod(record) {
+  if (!validContractDate(record?.contractDate)) return null;
+  const [year,month] = record.contractDate.split('-').map(Number);
+  if (year<2026 || year>2100 || (year===2026 && month<11)) return null;
+  return {year,month};
+}
 export function belongsToPeriod(record, year, month) {
   const date = record?.contractDate;
   return validContractDate(date) && date.slice(0, 7) === String(year).padStart(4, '0') + '-' + String(month).padStart(2, '0');

@@ -10,7 +10,7 @@ import { initProfile } from './profile.mjs?v=1';
 
 import { initCompetitors } from './competitors.mjs?v=build026';
 
-import { registryRecords, validContractDate, signingSide, signingQueue, unpaidQueue, unpaidAmountKopecks, activeNotifications, shiftMonth } from './header-logic.mjs?v=build021-registry1';
+import { registryRecords, validContractDate, savedRegistryPeriod, signingSide, signingQueue, unpaidQueue, unpaidAmountKopecks, activeNotifications, shiftMonth } from './header-logic.mjs?v=build036-r8-registry2';
 
 import { organizationLabel, displayProduct, visibleStockItems, PRODUCTS, STATUSES, MONTHS, PLATFORMS, MAX_CONTRACT_ITEMS, MIN_ACCOUNT_YEAR, MAX_ACCOUNT_YEAR, moneyToKopecks, kopecksToDecimal, formatMoney, validateRecord, calculateSummary, calculateFinancialSummary, annualRateBp, summarizeDelivered, validateOtherExpenseDetails, recordMonthLabel, fieldToInput, amountFromUnitPrice, unitPriceFromAmount, contractItems, validateContractItems, contractDeadlines, summarizeContractProducts, todayInMoscow, clockAt, MOSCOW_ZONE, formatMoscowTimestamp, CLOCK_CITIES, findClockCity, validClockZone, newestContractsFirst, contractAttention, hasHandover, closesDelivery, canonicalStatus, planStatusChange, isActiveRecord } from './logic.mjs?v=035-r1';
 
@@ -678,7 +678,17 @@ async function saveQuickChange(record, status, handoverDate, control, successMes
 
   try {
 
-    await persist({...record, status, handoverDate, returnStockConfirmed, shipConfirmed});
+    const saved = await persist({...record, status, handoverDate, returnStockConfirmed, shipConfirmed});
+    // A formerly undated contract is visible in every month; after conclusion
+    // it belongs to its actual date. Follow only the confirmed server result.
+    if (state.view==='contracts' && (saved.orgId||'1')===state.orgId &&
+        canonicalStatus(saved.status)==='заключен' && canonicalStatus(record.status)!=='заключен') {
+      const period=savedRegistryPeriod(saved);
+      if (period && (period.year!==state.year || period.month!==state.month)) {
+        state.year=period.year;state.month=period.month;renderContracts();scheduleUI();
+        successMessage='Контракт заключён. Открыт реестр: '+recordMonthLabel(period.year,period.month);
+      }
+    }
 
     if (state.view === 'summary') renderSummary();
 
@@ -1549,6 +1559,7 @@ async function submitForm(event) {
   try {
 
     const saved = await persist(raw);
+    let savedMessage='Контракт сохранён';
 
     closeForm(true);
 
@@ -1564,19 +1575,24 @@ async function submitForm(event) {
 
     } else {
 
-      state.year = raw.year;
-
-      state.month = raw.month;
-
+      const period=savedRegistryPeriod(saved);
+      if (period && (state.year!==period.year || state.month!==period.month)) {
+        savedMessage=(canonicalStatus(saved.status)==='заключен' && canonicalStatus(previous?.status)!=='заключен'?'Контракт заключён':'Контракт сохранён')+'. Открыт реестр: '+recordMonthLabel(period.year,period.month);
+      }
+      state.year=period?.year??raw.year;
+      state.month=period?.month??raw.month;
+      state.orgId=saved.orgId||state.orgId;
       switchView('contracts');
+      scheduleUI();
+      focusContract(el('contractList'),saved.id);
 
     }
 
-    toast(state.folderWarning ? 'Контракт сохранён, но операция с документами не завершена: ' + state.folderWarning :
+    toast(state.folderWarning ? savedMessage + ', но операция с документами не завершена: ' + state.folderWarning :
 
-      state.backupWarning ? 'Контракт сохранён, но ' + state.backupWarning :
+      state.backupWarning ? savedMessage + ', но ' + state.backupWarning :
 
-      cloudHasProblem() ? 'Контракт сохранён локально; проблема резервного копирования' : 'Контракт сохранён',
+      cloudHasProblem() ? savedMessage + '; проблема резервного копирования' : savedMessage,
 
     Boolean(state.folderWarning) || Boolean(state.backupWarning) || cloudHasProblem());
 
